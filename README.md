@@ -76,3 +76,11 @@ Or from a terminal:
 ## Pack formats
 Keyboard packs, plus mouse packs (load a mouse pack such as G-PRO Mouse or
 Soft Click and clicks play its sounds instead; keys a keyboard pack does not define use the "A" sound).
+
+## Contributing
+Bug reports, fixes and new sound-pack formats are welcome. For anything bigger than a fix, open an issue first so the idea can be agreed on before you write code.
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) - how to build and test on Windows, macOS and Linux, and the commit and pull request rules.
+- [MAINTAINING.md](MAINTAINING.md) - how pull requests, issues and releases are handled.
+
+Clickity is released under the [MIT License](LICENSE).
