@@ -601,10 +601,9 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
 
   // Total downloads: sum download_count over every release asset.
   var downloads = document.getElementById("release-downloads");
+  // The exact total, with thousands separators: "1,094", not "1.1k".
   function formatCount(n) {
-    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
-    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "k";
-    return String(n);
+    return Number(n).toLocaleString("en-US");
   }
   function sumDownloads(page, total) {
     return fetch("https://api.github.com/repos/frypan05/clickity/releases?per_page=100&page=" + page, {
