@@ -15,6 +15,21 @@ const CLOSE_AFTER: Duration = Duration::from_secs(30); // also picks up a new de
 
 pub static VOLUME: AtomicU32 = AtomicU32::new(70); // percent
 
+/// Restores the volume saved in an earlier run. A `--volume` argument can
+/// override it afterwards.
+pub fn restore_volume() {
+    if let Some(volume) = crate::persist::volume() {
+        VOLUME.store(volume, Ordering::Relaxed);
+    }
+}
+
+/// Changes the volume and remembers it for the next run.
+pub fn set_volume(volume: u32) {
+    let volume = volume.min(200);
+    VOLUME.store(volume, Ordering::Relaxed);
+    crate::persist::remember_volume(volume);
+}
+
 pub enum Msg {
     Key { key: u8, pressed: bool },
     LoadKb(Arc<Pack>),

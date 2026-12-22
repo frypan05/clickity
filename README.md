@@ -39,7 +39,7 @@ clickity "$HOME/Downloads/my-sound-pack.zip"
 2. Open Clickity from the Start menu and choose your sound pack `.zip`.
 3. The tray icon (near the clock) has: open another pack, mute, volume, start with Windows, quit.
 
-The selected pack name and its location are shown in the app. The chosen keyboard and mouse packs are remembered, so quitting (window close keeps it in the tray; tray **Quit** exits) and relaunching reloads the same packs. Volume and update settings reset on restart.
+The selected pack name and its location are shown in the app. The chosen keyboard and mouse packs are remembered, so quitting (window close keeps it in the tray; tray **Quit** exits) and relaunching reloads the same packs. Volume is remembered too; update settings reset on restart.
 When an update is available, choose **Download**; Clickity closes for installation and should reopen automatically afterward.
 
 - SmartScreen may warn because the exe is unsigned ("More info" then "Run anyway").

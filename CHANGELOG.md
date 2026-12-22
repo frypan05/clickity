@@ -28,6 +28,10 @@ published version before it are on the
 
 ### Fixed
 
+- The volume setting is remembered between runs instead of resetting to
+  70%.
+- Windows: a startup entry left pointing at an old `clickity.exe` is
+  repaired on launch, so "Start with Windows" actually starts the app.
 - macOS: "Start with macOS" in the menu-bar menu now turns the setting on
   and off instead of doing nothing (#7).
 

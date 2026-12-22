@@ -297,7 +297,7 @@ fn show_window(shared: &Arc<Shared>) {
 }
 
 fn set_volume(shared: &Arc<Shared>, v: u32) {
-    VOLUME.store(v.min(200), Ordering::Relaxed);
+    crate::audio::set_volume(v);
     let shared = shared.clone();
     invoke_main(shared.clone(), refresh_labels);
     refresh_tray(&shared);
@@ -657,7 +657,7 @@ fn build_window(app: &gtk4::Application, shared: &Arc<Shared>) -> gtk4::Applicat
     let s_vol = shared.clone();
     scale.connect_value_changed(move |s| {
         let v = s.value().round().clamp(0.0, 200.0) as u32;
-        VOLUME.store(v, Ordering::Relaxed);
+        crate::audio::set_volume(v);
         with_widgets(|w| {
             if let Some(label) = w.volume_value.as_ref() {
                 label.set_text(&v.to_string());

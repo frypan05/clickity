@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 const PACK_FILE: &str = "pack-path";
 const MOUSE_PACK_FILE: &str = "mouse-pack-path";
+const VOLUME_FILE: &str = "volume";
 
 /// Per-user config directory for Clickity on this platform.
 pub fn config_dir() -> Option<PathBuf> {
@@ -72,4 +73,27 @@ pub fn remember_keyboard(path: &Path) {
 
 pub fn remember_mouse(path: &Path) {
     write_path(MOUSE_PACK_FILE, path);
+}
+
+/// The volume chosen in an earlier run, if any.
+pub fn volume() -> Option<u32> {
+    let text = std::fs::read_to_string(config_dir()?.join(VOLUME_FILE)).ok()?;
+    text.trim().parse::<u32>().ok().filter(|v| *v <= 200)
+}
+
+/// Remember the volume. Sliders call this on every step, so a value equal to
+/// the last one written is skipped.
+pub fn remember_volume(volume: u32) {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static LAST: AtomicU32 = AtomicU32::new(u32::MAX);
+    let volume = volume.min(200);
+    if LAST.load(Ordering::Relaxed) == volume {
+        return;
+    }
+    let Some(dir) = config_dir() else { return };
+    if std::fs::create_dir_all(&dir).is_ok()
+        && std::fs::write(dir.join(VOLUME_FILE), volume.to_string()).is_ok()
+    {
+        LAST.store(volume, Ordering::Relaxed);
+    }
 }

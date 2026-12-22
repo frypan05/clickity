@@ -458,7 +458,7 @@ define_class!(
         fn volume_changed(&self, _sender: Option<&AnyObject>) {
             let v = self.ivars().slider.borrow().as_ref().map(|s| s.doubleValue()).unwrap_or(70.0);
             let v = v.round().clamp(0.0, 200.0) as u32;
-            VOLUME.store(v, Ordering::Relaxed);
+            crate::audio::set_volume(v);
             set_text(&self.ivars().volume_value, &v.to_string());
         }
 
@@ -467,7 +467,7 @@ define_class!(
             if let Some(sender) = sender {
                 let item = unsafe { &*(sender as *const AnyObject as *const NSMenuItem) };
                 let v = item.tag().clamp(0, 200) as u32;
-                VOLUME.store(v, Ordering::Relaxed);
+                crate::audio::set_volume(v);
                 if let Some(s) = self.ivars().slider.borrow().as_ref() {
                     s.setDoubleValue(v as f64);
                 }

@@ -498,15 +498,47 @@ unsafe fn choose_zip(owner: HWND) -> Option<PathBuf> {
 }
 
 unsafe fn starts_with_windows() -> bool {
-    RegGetValueW(
+    startup_entry().is_some()
+}
+
+/// The command stored in the Windows Run key, if there is one.
+unsafe fn startup_entry() -> Option<String> {
+    let mut data = [0u16; 1024];
+    let mut size = std::mem::size_of_val(&data) as u32;
+    if RegGetValueW(
         HKEY_CURRENT_USER,
         wide(RUN_KEY).as_ptr(),
         wide("keythock").as_ptr(),
         RRF_RT_REG_SZ,
         null_mut(),
-        null_mut(),
-        null_mut(),
-    ) == ERROR_SUCCESS
+        data.as_mut_ptr().cast(),
+        &mut size,
+    ) != ERROR_SUCCESS
+    {
+        return None;
+    }
+    let len = (size as usize / 2).saturating_sub(1); // drop the NUL
+    Some(String::from_utf16_lossy(&data[..len.min(data.len())]))
+}
+
+/// Whether the Run entry launches this executable. After an update or a
+/// reinstall it can still exist - shown as enabled in Task Manager - while
+/// pointing at an old clickity.exe that no longer starts.
+unsafe fn startup_entry_is_current() -> bool {
+    let Some(stored) = startup_entry() else {
+        return false;
+    };
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    stored.trim_matches('"').to_lowercase() == exe.display().to_string().to_lowercase()
+}
+
+/// Repairs a leftover Run entry so the next sign-in actually starts Clickity.
+unsafe fn refresh_startup_entry() {
+    if startup_entry().is_some() && !startup_entry_is_current() {
+        set_start_with_windows(true);
+    }
 }
 
 unsafe fn set_start_with_windows(on: bool) {
@@ -641,7 +673,7 @@ unsafe fn menu(window: HWND, app: *mut App) {
             return;
         }
         v if v >= ID_VOLUME => {
-            VOLUME.store((v - ID_VOLUME) as u32, Ordering::Relaxed);
+            audio::set_volume((v - ID_VOLUME) as u32);
         }
         _ => return,
     }
@@ -780,7 +812,7 @@ unsafe extern "system" fn window_proc(
             return 0;
         }
         WM_VOLUME => {
-            VOLUME.store(wparam as u32, Ordering::Relaxed);
+            audio::set_volume(wparam as u32);
             sync_ui(app);
             return 0;
         }
@@ -916,12 +948,15 @@ unsafe extern "system" fn window_proc(
 }
 
 pub fn run() {
+    // The last chosen volume, so a restart does not reset it to 70%.
+    audio::restore_volume();
     // A zip passed on the command line (or dropped onto the .exe).
     let argument = std::env::args_os()
         .nth(1)
         .map(PathBuf::from)
         .map(|p| std::path::absolute(&p).unwrap_or(p));
     unsafe {
+        refresh_startup_entry();
         SetProcessDPIAware();
         let class = wide(CLASS);
         CreateMutexW(null(), 0, wide("Local\\keythock-single-instance").as_ptr());

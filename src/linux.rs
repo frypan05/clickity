@@ -215,6 +215,8 @@ fn checked_pack_reports(
 }
 
 pub fn run() {
+    // The last chosen volume; --volume below can still override it.
+    audio::restore_volume();
     let mut args = std::env::args_os().skip(1);
     let (mut path, mut demo, mut check, mut mouse_path) = (None, false, false, None);
     while let Some(a) = args.next() {
