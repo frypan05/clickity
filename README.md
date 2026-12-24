@@ -1,4 +1,5 @@
 # Clickity
+It makes your regular keyboard triggers sound like you're working on a mechanical keyboard. whether you're plugged in with earphones or simply on speaker, if you press a key on your keyboard, it'll act as if you're pressing a key on a mechanical keyboard.
 
 Keyboard sounds from sound pack `.zip` files.
 
