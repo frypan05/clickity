@@ -57,23 +57,9 @@ a { color: inherit; }
   position: relative; isolation: isolate; overflow: hidden;
   margin: 12px; border-radius: 28px; min-height: calc(100svh - 24px);
   padding: 28px; display: flex; flex-direction: column; justify-content: flex-end;
-  background: #b7cbfa;
+  background: #e8e6e1;
 }
-/* Lighter pastel wash on its own oversized layer, so JS can drift it with
-   the cursor (transform only, no repaint) without showing edges. */
-.hero::before {
-  content: ""; position: absolute; inset: -14%; z-index: -1; pointer-events: none; will-change: transform;
-  transform: translate3d(var(--gx, 0px), var(--gy, 0px), 0);
-  background:
-    radial-gradient(75% 60% at 0% 100%, #ff9a66 0%, transparent 70%),
-    radial-gradient(50% 45% at 20% 72%, #ffd88f 0%, transparent 72%),
-    radial-gradient(45% 45% at 8% 22%, #ffc0cb 0%, transparent 70%),
-    radial-gradient(40% 50% at 44% 55%, #ffb3c2 0%, transparent 70%),
-    radial-gradient(45% 60% at 48% 4%, #c4b2ff 0%, transparent 70%),
-    radial-gradient(40% 60% at 94% 52%, #c9b8ff 0%, transparent 72%),
-    linear-gradient(115deg, #c6daff, #aecdfc 45%, #c9bcf9 100%);
-}
-.hero::after, .favorite-card::after, .board-card::after { /* film grain */
+.favorite-card::after, .board-card::after { /* film grain */
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .45; mix-blend-mode: soft-light;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
@@ -106,6 +92,22 @@ a { color: inherit; }
 .pill:hover { transform: translateY(-2px); }
 .pill.dark { background: var(--ink); color: var(--paper); }
 .arrow { width: 14px; height: 14px; flex: none; }
+
+/* ---------- hero keyboard ---------- */
+.hero-kb { position: absolute; z-index: 0; overflow: visible; user-select: none; -webkit-user-select: none; }
+.hero-kb .hk { cursor: pointer; touch-action: manipulation; }
+.hero-kb .cap { transition: transform .12s cubic-bezier(.3,1.6,.5,1); }
+.hero-kb .top-face { transition: fill .25s; }
+.hero-kb .down .cap { transform: translateY(var(--travel)); transition-duration: .04s; }
+.hero-kb .down .top-face { fill: #ff5a1f; transition-duration: 0s; }
+.hero-kb .down text { fill: #fff; }
+.hero-kb text { font-family: var(--mono); font-weight: 500; text-anchor: middle; pointer-events: none; }
+.hero-copy, .hero .base { position: relative; z-index: 1; pointer-events: none; }
+.hero-copy .key, .hero .base a { pointer-events: auto; }
+.hero .top, .hero .status { z-index: 2; }
+.hero h1 { font-size: clamp(76px, min(15vw, 27vh), 270px); }
+.kb-slot { display: none; }
+@media (max-width: 1100px) { .kb-slot { display: block; width: 100%; aspect-ratio: 2.1; margin: 12px 0 28px; } }
 
 /* ---------- body ---------- */
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
@@ -277,6 +279,7 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
 </div>
 
 <header class="hero">
+  <svg class="hero-kb" id="hero-kb" role="img" aria-label="Interactive keyboard: type or click the keys to hear them"></svg>
   <div class="top">
     <a class="brand" href="#" aria-label="Clickity home"><img class="brand-icon" src="assets/clickity-icon.ico" alt="">Clickity</a>
     <nav class="nav mono" aria-label="Primary">
@@ -294,7 +297,9 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
     <div class="row"><span>Downloads</span><span id="release-downloads">Loading…</span></div>
   </aside>
 
-  <div>
+  <div class="kb-slot" aria-hidden="true"></div>
+
+  <div class="hero-copy">
     <h2>Does your keyboard sound boring?</h2>
     <h1>Clickity<span class="key-wrap"><button class="key" id="clickity-dot" type="button" aria-label="Play Clickity sound"></button><span class="key-toast" aria-hidden="true">click me!</span></span></h1>
   </div>
@@ -804,25 +809,30 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
     if (held[code]) return;
     held[code] = true;
     if (buttons[code]) buttons[code].classList.add("down");
+    document.dispatchEvent(new CustomEvent("clickity:key", { detail: { code: code, down: true } }));
     play(code, false);
   }
   function release(code) {
     if (!held[code]) return;
     delete held[code];
     if (buttons[code]) buttons[code].classList.remove("down");
+    document.dispatchEvent(new CustomEvent("clickity:key", { detail: { code: code, down: false } }));
     play(code, true);
   }
   function releaseAll() { Object.keys(held).forEach(release); }
 
+  window.clickityKeys = { press: press, release: release };
+  var hero = document.querySelector(".hero"), heroVisible = true;
   var visible = false;
   if (window.IntersectionObserver) {
+    new IntersectionObserver(function (e) { heroVisible = e[0].intersectionRatio >= .35; }, { threshold: [0, .35] }).observe(hero);
     new IntersectionObserver(function (e) { visible = e[0].intersectionRatio >= .35; }, { threshold: [0, .35] }).observe(section);
   }
 
   // Physical keyboard: while typing in the section, or while it is on screen and nothing else has focus.
   document.addEventListener("keydown", function (e) {
     var inside = section.contains(e.target), idle = e.target === document.body;
-    if (!e.code || !(inside || (idle && visible))) return;
+    if (!e.code || !(inside || (idle && (visible || heroVisible)))) return;
     if (idle && (e.ctrlKey || e.metaKey)) return;
     if (e.target === volume && /^(Arrow|Page|Home|End)/.test(e.code)) return;
     var onKey = e.target.classList.contains("k");
@@ -996,30 +1006,225 @@ document.querySelector("#star-toast button").addEventListener("click", function 
 });
 </script>
 <script>
-// The hero gradient drifts after the cursor, eased, only while moving.
+// Hero keyboard: solid keycaps in one orthographic camera, painted back to front.
 (function () {
-  var hero = document.querySelector(".hero");
-  if (!hero || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var tx = 0, ty = 0, x = 0, y = 0, raf = 0;
-  function frame() {
-    x += (tx - x) * 0.055;
-    y += (ty - y) * 0.055;
-    hero.style.setProperty("--gx", x.toFixed(2) + "px");
-    hero.style.setProperty("--gy", y.toFixed(2) + "px");
-    if (Math.abs(tx - x) > 0.1 || Math.abs(ty - y) > 0.1) {
-      raf = requestAnimationFrame(frame);
-    } else {
-      raf = 0;
-    }
+  var svg = document.getElementById("hero-kb"), hero = document.querySelector(".hero");
+  var NS = "http://www.w3.org/2000/svg", U = 60;
+  var YAW = -9 * Math.PI / 180, EL = 52 * Math.PI / 180;
+  var cy = Math.cos(YAW), sy = Math.sin(YAW), se = Math.sin(EL), ce = Math.cos(EL);
+  function P(x, y, z) { return [x * cy - y * sy, (x * sy + y * cy) * se - z * ce]; }
+  function f(n) { return n.toFixed(1); }
+  function d(pts) { return "M" + pts.map(function (p) { return f(p[0]) + " " + f(p[1]); }).join("L") + "Z"; }
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
   }
-  function wake() { if (!raf) raf = requestAnimationFrame(frame); }
-  hero.addEventListener("pointermove", function (e) {
-    var r = hero.getBoundingClientRect();
-    tx = ((e.clientX - r.left) / r.width - 0.5) * 68;
-    ty = ((e.clientY - r.top) / r.height - 0.5) * 44;
-    wake();
+  // Rounded rectangle on the desk plane, as [x, y] points.
+  function plan(x, y, w, h, r) {
+    var out = [];
+    [[x + w - r, y + r, -90], [x + w - r, y + h - r, 0], [x + r, y + h - r, 90], [x + r, y + r, 180]].forEach(function (c) {
+      for (var i = 0; i <= 3; i++) {
+        var a = (c[2] + i * 30) * Math.PI / 180;
+        out.push([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]);
+      }
+    });
+    return out;
+  }
+  // A solid between two plan outlines. Side tones follow the way each face points.
+  function solid(parent, base, z0, top, z1, tone) {
+    var lo = base.map(function (p) { return P(p[0], p[1], z0); });
+    var hi = top.map(function (p) { return P(p[0], p[1], z1); });
+    for (var i = 0; i < base.length; i++) {
+      var j = (i + 1) % base.length;
+      var nx = base[j][1] - base[i][1], ny = base[i][0] - base[j][0], len = Math.hypot(nx, ny);
+      if (!len || (nx * sy + ny * cy) / len <= 0.01) continue;
+      var side = Math.abs(nx) > Math.abs(ny) ? tone[2] : tone[1];
+      el("path", { d: d([lo[i], lo[j], hi[j], hi[i]]), fill: side, stroke: side, "stroke-width": .7, "stroke-linejoin": "round" }, parent);
+    }
+    return el("path", { d: d(hi), fill: tone[0], stroke: tone[3], "stroke-width": 1 }, parent);
+  }
+  // Text or marks lying flat on a horizontal plane at height z.
+  function onPlane(x, y, z) {
+    var o = P(x, y, z);
+    return "matrix(" + [cy, sy * se, -sy, cy * se, o[0], o[1]].map(function (n) { return n.toFixed(4); }).join(" ") + ")";
+  }
+
+  var WHITE = ["#f5f2ea", "#d5d0c6", "#c1bcb1", "#fffdf7", "#55545a"];
+  var BLACK = ["#2a2a2f", "#19191d", "#101013", "#3b3b42", "#b9b9c0"];
+  var ORANGE = ["#ff6a2a", "#d94d12", "#b83f0b", "#ff8a55", "#7a2a08"];
+  var CASE = ["#38383e", "#222227", "#17171b", "#50505a"];
+
+  // [code, legend, x, width, colour, upper legend]; positions in key units.
+  var keys = [];
+  function row(y, x, list, colour) {
+    list.forEach(function (k) {
+      var w = k[2] || 1;
+      if (k[0]) keys.push({ code: k[0], label: k[1], x: x, y: y, w: w, c: k[3] || colour, sub: k[4] });
+      x += w;
+    });
+  }
+  function letters(s) { return s.split("").map(function (c) { return ["Key" + c, c]; }); }
+  row(0, 0, [["Escape", "esc", 1, ORANGE]]);
+  row(0, 2, [1, 2, 3, 4].map(function (n) { return ["F" + n, "F" + n]; }), WHITE);
+  row(0, 6.5, [5, 6, 7, 8].map(function (n) { return ["F" + n, "F" + n]; }), BLACK);
+  row(0, 11, [9, 10, 11, 12].map(function (n) { return ["F" + n, "F" + n]; }), WHITE);
+  row(0, 15.25, [["PrintScreen", "prt"], ["ScrollLock", "scr"], ["Pause", "brk"]], BLACK);
+  var shifted = "!@#$%^&*()";
+  row(1.3, 0, [["Backquote", "`", 1, BLACK, "~"]]
+    .concat("1234567890".split("").map(function (n, i) { return ["Digit" + n, n, 1, null, shifted[i]]; }))
+    .concat([["Minus", "-", 1, null, "_"], ["Equal", "=", 1, null, "+"], ["Backspace", "\u2190", 2, BLACK]]), WHITE);
+  row(2.3, 0, [["Tab", "tab", 1.5, BLACK]].concat(letters("QWERTYUIOP"),
+    [["BracketLeft", "["], ["BracketRight", "]"], ["Backslash", "\\", 1.5, BLACK]]), WHITE);
+  row(3.3, 0, [["CapsLock", "caps", 1.75, BLACK]].concat(letters("ASDFGHJKL"),
+    [["Semicolon", ";"], ["Quote", "'"], ["Enter", "\u21b5", 2.25, BLACK]]), WHITE);
+  row(4.3, 0, [["ShiftLeft", "shift", 2.25, BLACK]].concat(letters("ZXCVBNM"),
+    [["Comma", ","], ["Period", "."], ["Slash", "/"], ["ShiftRight", "shift", 2.75, BLACK]]), WHITE);
+  row(5.3, 0, [["ControlLeft", "ctrl", 1.25], ["AltLeft", "option", 1.25], ["MetaLeft", "\u2318", 1.25], ["Space", "", 6.25, WHITE],
+    ["MetaRight", "\u2318", 1.25], ["AltRight", "option", 1.25], ["Fn", "fn", 1.25], ["ControlRight", "ctrl", 1.25]], BLACK);
+  row(1.3, 15.25, [["Insert", "ins"], ["Home", "home"], ["PageUp", "pgup"]], BLACK);
+  row(2.3, 15.25, [["Delete", "del"], ["End", "end"], ["PageDown", "pgdn"]], BLACK);
+  row(4.3, 16.25, [["ArrowUp", "\u2191"]], WHITE);
+  row(5.3, 15.25, [["ArrowLeft", "\u2190"], ["ArrowDown", "\u2193"], ["ArrowRight", "\u2192"]], WHITE);
+  // Back rows first, then far (right) to near (left): the true depth order at this yaw.
+  keys.sort(function (a, b) { return a.y - b.y || b.x - a.x; });
+
+  var W = 18.25 * U, H = 6.3 * U, M = 26, DEEP = 40, box = [1e9, 1e9, -1e9, -1e9];
+  var outer = plan(-M, -M, W + 2 * M, H + 2 * M, 24);
+  outer.forEach(function (p) {
+    [-DEEP, 0].forEach(function (z) {
+      var q = P(p[0], p[1], z);
+      box = [Math.min(box[0], q[0]), Math.min(box[1], q[1]), Math.max(box[2], q[0]), Math.max(box[3], q[1])];
+    });
   });
-  hero.addEventListener("pointerleave", function () { tx = 0; ty = 0; wake(); });
+
+  // Soft halo, then the cable and plug behind the case.
+  var defs = el("defs", {}, svg);
+  var blur = el("filter", { id: "kb-blur", x: "-20%", y: "-40%", width: "140%", height: "180%" }, defs);
+  el("feGaussianBlur", { stdDeviation: 18 }, blur);
+  el("path", { d: d(outer.map(function (p) { return P(p[0] + 10, p[1] + 16, -DEEP - 6); })), fill: "rgba(40,32,24,.32)", filter: "url(#kb-blur)" }, svg);
+  var usbX = 3.2 * U, c = [P(usbX, -M - 30, -18), P(usbX, -M - 190, -18), P(usbX + 420, -M - 40, -DEEP), P(usbX + 520, -M - 330, -DEEP)];
+  var route = "M" + c[0].join(" ") + "C" + c[1].join(" ") + " " + c[2].join(" ") + " " + c[3].join(" ");
+  el("path", { d: route, fill: "none", stroke: "#1b1b1f", "stroke-width": 13, "stroke-linecap": "round" }, svg);
+  el("path", { d: route, fill: "none", stroke: "#57575f", "stroke-width": 4, "stroke-dasharray": "2 5" }, svg);
+  var plug = plan(usbX - 17, -M - 34, 34, 34, 6);
+  solid(svg, plug, -28, plug, -8, CASE);
+
+  // Case, inner plate, screws and indicator lamps.
+  solid(svg, outer, -DEEP, outer, -6, CASE);
+  solid(svg, outer, -6, plan(-M + 4, -M + 4, W + 2 * M - 8, H + 2 * M - 8, 21), 0, CASE);
+  el("path", { d: d(plan(-6, -6, W + 12, H + 12, 10).map(function (p) { return P(p[0], p[1], 0); })), fill: "#1a1a1e", stroke: "#0b0b0d" }, svg);
+  [[-16, -16], [W + 16, -16], [-16, H + 16], [W + 16, H + 16]].forEach(function (s) {
+    var g = el("g", { transform: onPlane(s[0], s[1], 0) }, svg);
+    el("circle", { r: 5.5, fill: "#1c1c20", stroke: "#6b6b74" }, g);
+    el("path", { d: "M-3 0H3", stroke: "#8b8b94", "stroke-width": 1.4 }, g);
+  });
+  [0, 1, 2].forEach(function (i) {
+    var g = el("g", { transform: onPlane((15.6 + i * .5) * U, 3.45 * U, 0) }, svg);
+    el("circle", { r: 4, fill: i ? "#4a4a52" : "#ff5a1f" }, g);
+  });
+  var badge = el("text", { transform: onPlane(16.75 * U, 3.82 * U, 0), "font-size": 11, fill: "#8b8b94", "letter-spacing": 3 }, svg);
+  badge.textContent = "CLICKITY";
+
+  // Keys: a switch housing that stays put and a tapered cap that travels.
+  var byCode = {};
+  keys.forEach(function (k) {
+    var x = k.x * U, y = k.y * U, w = k.w * U, c = k.c;
+    var g = el("g", { "class": "hk", "data-code": k.code }, svg);
+    var stem = plan(x + 9, y + 9, w - 18, U - 18, 4);
+    solid(g, stem, 0, stem, 8, CASE);
+    var cap = el("g", { "class": "cap" }, g);
+    var face = solid(cap, plan(x + 3, y + 3, w - 6, U - 6, 7), 7, plan(x + 9, y + 6, w - 18, U - 17, 8), 30, c);
+    face.setAttribute("class", "top-face");
+    function legend(str, dx, dy, size) {
+      var t = el("text", { transform: onPlane(x + w / 2 + dx, y + U / 2 - 2.5 + dy, 30), "font-size": size, fill: c[4] }, cap);
+      t.textContent = str;
+    }
+    if (k.sub) { legend(k.sub, 0, -5, 13); legend(k.label, 0, 12, 15); }
+    else legend(k.label, 0, 5, k.label.length > 1 ? 12 : 17);
+    if (k.code === "KeyF" || k.code === "KeyJ") el("path", { transform: onPlane(x + w / 2, y + U / 2 + 13, 30), d: "M-7 0H7", stroke: c[4], "stroke-width": 2 }, cap);
+    byCode[k.code] = g;
+  });
+  svg.style.setProperty("--travel", (11 * ce).toFixed(1) + "px");
+  svg.setAttribute("viewBox", [box[0] - 6, box[1] - 6, box[2] - box[0] + 12, box[3] - box[1] + 12].map(f).join(" "));
+
+  // Fit the keyboard into the free space: above the headline, beside the release card.
+  function layout() {
+    var h = hero.getBoundingClientRect(), slot = hero.querySelector(".kb-slot");
+    var left, top, width, height;
+    if (window.innerWidth <= 1100) {
+      var s = slot.getBoundingClientRect();
+      left = s.left - h.left - 6; top = s.top - h.top; width = s.width + 12; height = s.height;
+    } else {
+      var copy = hero.querySelector(".hero-copy h2").getBoundingClientRect();
+      var card = hero.querySelector(".status").getBoundingClientRect();
+      left = 24; top = 92; width = card.left - h.left - 48; height = Math.max(220, copy.top - h.top - top - 8);
+    }
+    svg.style.left = left + "px"; svg.style.top = top + "px";
+    svg.style.width = width + "px"; svg.style.height = height + "px";
+  }
+  layout();
+  window.addEventListener("resize", layout);
+  window.addEventListener("load", layout);
+  if (document.fonts) document.fonts.ready.then(layout);
+  if (window.ResizeObserver) new ResizeObserver(layout).observe(hero);
+
+  function show(code, down) { if (byCode[code]) byCode[code].classList.toggle("down", down); }
+
+  // Idle tour: silently types the name until the visitor takes over.
+  var word = ["KeyC", "KeyL", "KeyI", "KeyC", "KeyK", "KeyI", "KeyT", "KeyY", "Period"];
+  var step = 0, timer = 0, lifted = 0, onScreen = true, last = null;
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function tour() {
+    var code = word[step];
+    if (onScreen && !document.hidden && !still.matches) {
+      show(code, true);
+      last = code;
+      lifted = setTimeout(function () { show(code, false); }, 130);
+      step = (step + 1) % word.length;
+    }
+    timer = setTimeout(tour, step === 0 ? 3200 : 260);
+  }
+  function rest(ms) {
+    clearTimeout(timer); clearTimeout(lifted);
+    if (last) { show(last, false); last = null; }
+    step = 0;
+    timer = setTimeout(tour, ms);
+  }
+  rest(1400);
+  if (window.IntersectionObserver) new IntersectionObserver(function (e) { onScreen = e[0].isIntersecting; }).observe(svg);
+
+  document.addEventListener("clickity:key", function (e) {
+    if (e.detail.down) rest(8000);
+    show(e.detail.code, e.detail.down);
+  });
+
+  // Mouse and touch. Holding the button and sweeping plays each key in turn.
+  var current = null;
+  function codeAt(target) { var g = target && target.closest && target.closest(".hk"); return g && svg.contains(g) ? g.getAttribute("data-code") : null; }
+  function move(code) {
+    if (code === current) return;
+    if (current) window.clickityKeys.release(current);
+    current = code;
+    if (current) window.clickityKeys.press(current);
+  }
+  svg.addEventListener("pointerdown", function (e) {
+    var code = codeAt(e.target);
+    if (!code || e.button !== 0) return;
+    e.preventDefault();
+    move(code);
+    function drag(ev) { if (ev.pointerType === "mouse") move(codeAt(document.elementFromPoint(ev.clientX, ev.clientY))); }
+    function up() {
+      move(null);
+      window.removeEventListener("pointermove", drag);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    }
+    window.addEventListener("pointermove", drag);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  });
 })();
 </script>
 </body>
