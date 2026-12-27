@@ -293,6 +293,18 @@ pub fn set(hotkey: Hotkey) {
     crate::persist::remember_hotkey(&hotkey.encode());
 }
 
+/// Text for the keybind button/chip in every front end: the current
+/// combination, or the capture prompt while rebinding. Always returns an
+/// owned `String` computed in one place — callers must not borrow a
+/// `display()` temporary inside a conditional expression (E0716).
+pub fn button_label() -> String {
+    if is_capturing() {
+        "Press keys…".into()
+    } else {
+        current().display()
+    }
+}
+
 pub fn is_capturing() -> bool {
     CAPTURING.load(Ordering::Relaxed)
 }
@@ -342,6 +354,15 @@ mod tests {
         assert!(!combo.matches(50, held(&[CONTROL_LEFT, SHIFT_LEFT, ALT_LEFT])));
         assert!(!combo.matches(51, held(&[CONTROL_LEFT, SHIFT_LEFT]))); // Comma
         assert!(!combo.matches(CONTROL_LEFT, held(&[CONTROL_LEFT, SHIFT_LEFT])));
+    }
+
+    #[test]
+    fn button_label_shows_capture_prompt_while_capturing() {
+        set_capturing(false);
+        assert_eq!(button_label(), current().display());
+        set_capturing(true);
+        assert_eq!(button_label(), "Press keys…");
+        set_capturing(false);
     }
 
     #[test]

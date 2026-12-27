@@ -473,11 +473,7 @@ unsafe fn specs() -> Vec<Spec> {
                     "Toggle mute from anywhere. Click to rebind.".into()
                 },
                 subhint: String::new(),
-                control: Control::Chip(if capturing {
-                    "Press keys…".into()
-                } else {
-                    crate::hotkey::current().display()
-                }),
+                control: Control::Chip(crate::hotkey::button_label()),
             }
         },
         Spec::new(

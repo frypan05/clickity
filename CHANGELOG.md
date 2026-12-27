@@ -8,7 +8,7 @@ This file starts with the changes made after 1.0.14; notes for every
 published version before it are on the
 [Releases page](https://github.com/frypan05/clickity/releases).
 
-## [1.0.20] - 2026-12-28
+## [1.0.21] - 2026-12-28
 
 ### Added
 

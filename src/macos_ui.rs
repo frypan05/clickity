@@ -447,11 +447,7 @@ define_class!(
             let capturing = !crate::hotkey::is_capturing();
             crate::hotkey::set_capturing(capturing);
             if let Some(b) = self.ivars().hotkey_button.borrow().as_ref() {
-                b.setTitle(&NSString::from_str(if capturing {
-                    "Press keys…"
-                } else {
-                    &crate::hotkey::current().display()
-                }));
+                b.setTitle(&NSString::from_str(&crate::hotkey::button_label()));
             }
         }
 
@@ -693,11 +689,7 @@ impl Target {
         }
         set_switch(&iv.mute_box, MUTED.load(Ordering::Relaxed));
         if let Some(b) = iv.hotkey_button.borrow().as_ref() {
-            b.setTitle(&NSString::from_str(if crate::hotkey::is_capturing() {
-                "Press keys…"
-            } else {
-                &crate::hotkey::current().display()
-            }));
+            b.setTitle(&NSString::from_str(&crate::hotkey::button_label()));
         }
         set_text(&iv.update_text, &update_hint());
         {
@@ -1234,7 +1226,7 @@ fn build_general_page(target: &Target, parent: &NSView, mtm: MainThreadMarker) {
             *iv.hotkey_button.borrow_mut() = Some(button(
                 p,
                 target,
-                &crate::hotkey::current().display(),
+                &crate::hotkey::button_label(),
                 sel!(captureHotkey:),
                 [RIGHT - 168.0, mid - 14.0, RIGHT, mid + 14.0],
                 mtm,

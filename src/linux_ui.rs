@@ -549,11 +549,7 @@ fn refresh_labels(shared: &Arc<Shared>) {
             sw.set_active(shared.muted.load(Ordering::Relaxed));
         }
         if let Some(button) = w.hotkey_button.as_ref() {
-            button.set_label(if crate::hotkey::is_capturing() {
-                "Press keys…"
-            } else {
-                &crate::hotkey::current().display()
-            });
+            button.set_label(&crate::hotkey::button_label());
         }
         if let Some(sw) = w.fullscreen_switch.as_ref() {
             sw.set_active(shared.auto_mute_fullscreen.load(Ordering::Relaxed));
@@ -700,15 +696,10 @@ fn build_window(app: &gtk4::Application, shared: &Arc<Shared>) -> gtk4::Applicat
 
     // Mute hotkey: click, then press the new combination (captured by the
     // evdev listener, which sees every key); Escape alone cancels.
-    let hotkey_button = gtk4::Button::with_label(&crate::hotkey::current().display());
+    let hotkey_button = gtk4::Button::with_label(&crate::hotkey::button_label());
     hotkey_button.connect_clicked(move |b| {
-        let capturing = !crate::hotkey::is_capturing();
-        crate::hotkey::set_capturing(capturing);
-        b.set_label(if capturing {
-            "Press keys…"
-        } else {
-            &crate::hotkey::current().display()
-        });
+        crate::hotkey::set_capturing(!crate::hotkey::is_capturing());
+        b.set_label(&crate::hotkey::button_label());
     });
     with_widgets(|w| w.hotkey_button = Some(hotkey_button.clone()));
     root.append(&row(
