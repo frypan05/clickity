@@ -26,6 +26,7 @@ const UPD_FAILED: u8 = 4;
 pub struct Shared {
     tx: Sender<Msg>,
     pub muted: Arc<AtomicBool>,
+    pub auto_mute_fullscreen: Arc<AtomicBool>,
     keyboard: Mutex<Option<(PathBuf, String)>>,
     mouse: Mutex<Option<(PathBuf, String)>>,
     auto_update: Mutex<bool>,
@@ -46,6 +47,8 @@ struct Widgets {
     volume_value: Option<gtk4::Label>,
     volume_scale: Option<gtk4::Scale>,
     mute_switch: Option<gtk4::Switch>,
+    hotkey_button: Option<gtk4::Button>,
+    fullscreen_switch: Option<gtk4::Switch>,
     startup_switch: Option<gtk4::Switch>,
     auto_switch: Option<gtk4::Switch>,
 }
@@ -63,6 +66,8 @@ impl Widgets {
             volume_value: None,
             volume_scale: None,
             mute_switch: None,
+            hotkey_button: None,
+            fullscreen_switch: None,
             startup_switch: None,
             auto_switch: None,
         }
@@ -543,6 +548,16 @@ fn refresh_labels(shared: &Arc<Shared>) {
         if let Some(sw) = w.mute_switch.as_ref() {
             sw.set_active(shared.muted.load(Ordering::Relaxed));
         }
+        if let Some(button) = w.hotkey_button.as_ref() {
+            button.set_label(if crate::hotkey::is_capturing() {
+                "Press keys…"
+            } else {
+                &crate::hotkey::current().display()
+            });
+        }
+        if let Some(sw) = w.fullscreen_switch.as_ref() {
+            sw.set_active(shared.auto_mute_fullscreen.load(Ordering::Relaxed));
+        }
         if let Some(sw) = w.startup_switch.as_ref() {
             sw.set_active(autostart_on());
         }
@@ -619,7 +634,7 @@ fn build_window(app: &gtk4::Application, shared: &Arc<Shared>) -> gtk4::Applicat
         .application(app)
         .title("Clickity")
         .default_width(640)
-        .default_height(680)
+        .default_height(760)
         .build();
     window.set_icon_name(Some("clickity"));
     app.set_accels_for_action("app.quit", &["<Control>q"]);
@@ -681,6 +696,43 @@ fn build_window(app: &gtk4::Application, shared: &Arc<Shared>) -> gtk4::Applicat
         "Mute",
         "Silence key sounds without unloading the pack.",
         &mute_switch,
+    ));
+
+    // Mute hotkey: click, then press the new combination (captured by the
+    // evdev listener, which sees every key); Escape alone cancels.
+    let hotkey_button = gtk4::Button::with_label(&crate::hotkey::current().display());
+    hotkey_button.connect_clicked(move |b| {
+        let capturing = !crate::hotkey::is_capturing();
+        crate::hotkey::set_capturing(capturing);
+        b.set_label(if capturing {
+            "Press keys…"
+        } else {
+            &crate::hotkey::current().display()
+        });
+    });
+    with_widgets(|w| w.hotkey_button = Some(hotkey_button.clone()));
+    root.append(&row(
+        "Mute hotkey",
+        "Toggle mute from anywhere. Click, then press a new combination.",
+        &hotkey_button,
+    ));
+
+    // Mute in fullscreen (X11; on Wayland there is no window to ask, so
+    // the listener simply never reports fullscreen there).
+    let fullscreen_switch = gtk4::Switch::new();
+    fullscreen_switch.set_active(shared.auto_mute_fullscreen.load(Ordering::Relaxed));
+    let s_fullscreen = shared.clone();
+    fullscreen_switch.connect_active_notify(move |sw| {
+        s_fullscreen
+            .auto_mute_fullscreen
+            .store(sw.is_active(), Ordering::Relaxed);
+        persist::remember_mute_in_fullscreen(sw.is_active());
+    });
+    with_widgets(|w| w.fullscreen_switch = Some(fullscreen_switch.clone()));
+    root.append(&row(
+        "Mute in fullscreen",
+        "Stay silent while a fullscreen app is in front.",
+        &fullscreen_switch,
     ));
 
     // Startup
@@ -798,10 +850,12 @@ pub fn run(
     keyboard: Option<(PathBuf, String)>,
     mouse: Option<(PathBuf, String)>,
     muted: Arc<AtomicBool>,
+    auto_mute_fullscreen: Arc<AtomicBool>,
 ) {
     let shared = Arc::new(Shared {
         tx,
         muted,
+        auto_mute_fullscreen,
         keyboard: Mutex::new(keyboard),
         mouse: Mutex::new(mouse),
         auto_update: Mutex::new(true),
@@ -813,6 +867,22 @@ pub fn run(
         }),
         tray_available: AtomicBool::new(false),
     });
+
+    // The evdev listener reports hotkey presses and captures here; apply
+    // them on the GTK thread so the switch and button stay in step.
+    {
+        let shared_cb = shared.clone();
+        crate::linux::set_hotkey_callback(Arc::new(move |event| {
+            let shared = shared_cb.clone();
+            invoke_main(shared, move |shared| {
+                if let crate::hotkey::Event::Captured(hotkey) = event {
+                    crate::hotkey::set(hotkey);
+                }
+                refresh_labels(shared);
+                refresh_tray(shared);
+            });
+        }));
+    }
 
     // Tray (background service; absent on desktops with no SNI host).
     // The handle must stay alive for the app's lifetime.

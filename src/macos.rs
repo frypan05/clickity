@@ -222,12 +222,174 @@ mod ffi {
     }
 }
 
+/// A finished keybind capture waits here for the UI tick: 0 = none,
+/// 1 = cancelled, otherwise the packed combination + 2.
+pub static CAPTURE_PENDING: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 // Only touched from the tap thread.
 static mut HELD: [bool; keys::SLOTS] = [false; keys::SLOTS];
+/// Keys whose press was the hotkey/capture: their release stays silent too.
+static mut SUPPRESSED: [bool; keys::SLOTS] = [false; keys::SLOTS];
+
+/// Modifier bits (ctrl | alt<<1 | shift<<2 | meta<<3) from CGEvent flags.
+fn mods_bits(flags: u64) -> u32 {
+    ((flags >> 18) & 1) as u32
+        | (((flags >> 19) & 1) as u32) << 1
+        | (((flags >> 17) & 1) as u32) << 2
+        | (((flags >> 20) & 1) as u32) << 3
+}
 static mut TAP: ffi::CFMachPortRef = std::ptr::null_mut();
 
+/// Accessibility + display calls for fullscreen detection. Clickity
+/// already needs Accessibility trust for its event tap, so no new
+/// permission is involved; the window list would need Screen Recording.
+mod ax {
+    use std::ffi::c_void;
+
+    pub type Ref = *const c_void;
+
+    #[repr(C)]
+    #[derive(Clone, Copy, Default)]
+    pub struct Point {
+        pub x: f64,
+        pub y: f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy, Default)]
+    pub struct Size {
+        pub width: f64,
+        pub height: f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy, Default)]
+    pub struct Rect {
+        pub origin: Point,
+        pub size: Size,
+    }
+
+    #[link(name = "ApplicationServices", kind = "framework")]
+    extern "C" {
+        pub fn AXUIElementCreateSystemWide() -> Ref;
+        pub fn AXUIElementCopyAttributeValue(element: Ref, attribute: Ref, value: *mut Ref) -> i32;
+        pub fn AXValueGetValue(value: Ref, type_: u32, ptr: *mut c_void) -> bool;
+    }
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        pub fn CFStringCreateWithCString(
+            allocator: Ref,
+            string: *const std::ffi::c_char,
+            encoding: u32,
+        ) -> Ref;
+        pub fn CFRelease(value: Ref);
+    }
+    #[link(name = "CoreGraphics", kind = "framework")]
+    extern "C" {
+        pub fn CGGetActiveDisplayList(
+            max_displays: u32,
+            displays: *mut u32,
+            display_count: *mut u32,
+        ) -> i32;
+        pub fn CGDisplayBounds(display: u32) -> Rect;
+    }
+}
+
+/// Copies one Accessibility attribute (a +1 reference the caller releases),
+/// or None when the attribute is unavailable.
+unsafe fn ax_copy(element: ax::Ref, name: &std::ffi::CStr) -> Option<ax::Ref> {
+    // kCFStringEncodingUTF8
+    let attribute = ax::CFStringCreateWithCString(std::ptr::null(), name.as_ptr(), 0x0800_0100);
+    if attribute.is_null() {
+        return None;
+    }
+    let mut value: ax::Ref = std::ptr::null();
+    let error = ax::AXUIElementCopyAttributeValue(element, attribute, &mut value);
+    ax::CFRelease(attribute);
+    if error == 0 && !value.is_null() {
+        Some(value)
+    } else {
+        None
+    }
+}
+
+/// True when the focused window of the frontmost app covers a whole
+/// display (a fullscreen app; a merely maximized window leaves the menu
+/// bar showing and does not count). Checked on each key/mouse event only
+/// while the setting is on — no polling when it is off. Any failure
+/// (no Accessibility trust, no focused window) is not fullscreen.
+unsafe fn foreground_is_fullscreen() -> bool {
+    let system = ax::AXUIElementCreateSystemWide();
+    if system.is_null() {
+        return false;
+    }
+    let Some(app) = ax_copy(system, c"AXFocusedApplication") else {
+        ax::CFRelease(system);
+        return false;
+    };
+    ax::CFRelease(system);
+    let window = ax_copy(app, c"AXFocusedWindow").or_else(|| ax_copy(app, c"AXMainWindow"));
+    ax::CFRelease(app);
+    let Some(window) = window else {
+        return false;
+    };
+    let position = ax_copy(window, c"AXPosition");
+    let size = ax_copy(window, c"AXSize");
+    ax::CFRelease(window);
+    let (Some(position), Some(size)) = (position, size) else {
+        if let Some(value) = position {
+            ax::CFRelease(value);
+        }
+        if let Some(value) = size {
+            ax::CFRelease(value);
+        }
+        return false;
+    };
+    let mut point = ax::Point::default();
+    let mut dims = ax::Size::default();
+    // kAXValueCGPointType, kAXValueCGSizeType
+    let ok = ax::AXValueGetValue(
+        position,
+        1,
+        &mut point as *mut ax::Point as *mut std::ffi::c_void,
+    ) && ax::AXValueGetValue(size, 2, &mut dims as *mut ax::Size as *mut std::ffi::c_void);
+    ax::CFRelease(position);
+    ax::CFRelease(size);
+    if !ok {
+        return false;
+    }
+    let rounded = |v: f64| v.round() as i32;
+    let (left, top) = (rounded(point.x), rounded(point.y));
+    let (right, bottom) = (left + rounded(dims.width), top + rounded(dims.height));
+    let mut count: u32 = 0;
+    if ax::CGGetActiveDisplayList(0, std::ptr::null_mut(), &mut count) != 0 || count == 0 {
+        return false;
+    }
+    let mut displays = vec![0u32; count as usize];
+    if ax::CGGetActiveDisplayList(count, displays.as_mut_ptr(), &mut count) != 0 {
+        return false;
+    }
+    displays.iter().any(|&display| {
+        let bounds = ax::CGDisplayBounds(display);
+        crate::hotkey::rect_covers_monitor(
+            left,
+            top,
+            right,
+            bottom,
+            rounded(bounds.origin.x),
+            rounded(bounds.origin.y),
+            rounded(bounds.origin.x + bounds.size.width),
+            rounded(bounds.origin.y + bounds.size.height),
+        )
+    })
+}
+
 fn send_key(tx: &std::sync::mpsc::Sender<Msg>, key: u8, pressed: bool) {
-    if !crate::macos_ui::MUTED.load(Ordering::Relaxed) {
+    // Manual mute is never flipped by fullscreen, and this check runs
+    // only while the setting is on (the tap's hotkey/capture handling
+    // above send_key is unaffected, so it still works in fullscreen).
+    let silent = crate::macos_ui::MUTED.load(Ordering::Relaxed)
+        || (crate::macos_ui::AUTO_MUTE_FULLSCREEN.load(Ordering::Relaxed)
+            && unsafe { foreground_is_fullscreen() });
+    if !silent {
         let _ = tx.send(Msg::Key { key, pressed });
     }
 }
@@ -265,7 +427,42 @@ unsafe extern "C" fn tap_callback(
             if let Some(key) = sound_key(code) {
                 let pressed = etype == ffi::KEY_DOWN;
                 if track(key, pressed) {
-                    send_key(tx, key, pressed);
+                    let mut skip = false;
+                    if key < keys::MOUSE_LEFT {
+                        let suppressed = &mut (*std::ptr::addr_of_mut!(SUPPRESSED))[key as usize];
+                        if pressed && !crate::hotkey::is_modifier(key) {
+                            let bits = mods_bits(ffi::CGEventGetFlags(event));
+                            if crate::hotkey::is_capturing() {
+                                crate::hotkey::set_capturing(false);
+                                *suppressed = true;
+                                CAPTURE_PENDING.store(
+                                    if key == crate::hotkey::ESCAPE && bits == 0 {
+                                        1
+                                    } else {
+                                        crate::hotkey::Hotkey::from_bits(bits, key).pack() as u64
+                                            + 2
+                                    },
+                                    Ordering::Relaxed,
+                                );
+                                skip = true;
+                            } else if crate::hotkey::Hotkey::from_bits(bits, key)
+                                == crate::hotkey::current()
+                            {
+                                crate::macos_ui::MUTED.fetch_xor(true, Ordering::Relaxed);
+                                *suppressed = true;
+                                skip = true;
+                            }
+                        }
+                        if *suppressed {
+                            if !pressed {
+                                *suppressed = false;
+                            }
+                            skip = true;
+                        }
+                    }
+                    if !skip {
+                        send_key(tx, key, pressed);
+                    }
                 }
             }
         }
@@ -522,6 +719,8 @@ pub fn run() {
 
     // The tap runs on its own thread; the main thread runs AppKit.
     let tap_tx = tx.clone();
+    crate::macos_ui::AUTO_MUTE_FULLSCREEN
+        .store(crate::persist::mute_in_fullscreen(), Ordering::Relaxed);
     std::thread::spawn(move || run_tap(tap_tx));
     crate::macos_ui::run_ui(tx, keyboard, keyboard_error, mouse);
 }

@@ -8,15 +8,18 @@ This file starts with the changes made after 1.0.14; notes for every
 published version before it are on the
 [Releases page](https://github.com/frypan05/clickity/releases).
 
-## [Unreleased]
+## [1.0.20] - 2026-12-28
 
 ### Added
 
 - CI: a Check workflow runs `cargo fmt --all --check`,
   `cargo clippy --all-targets -- -D warnings` and `cargo test` on pull
   requests and pushes to `main`.
-- Site: a floating "click me!" hint on the hero keycap, and a Sound
+- Site: a floating "click me!" hint on the hero keycap + better hero, and a Sound
   library link in the top navigation.
+- Window: a rebindable mute hotkey (Ctrl+Shift+M by default) and an
+  optional "Mute in fullscreen" setting (off by default) on Windows and
+  macOS, and on Linux under X11 (it never triggers on Wayland) (#14).
 
 ### Changed
 

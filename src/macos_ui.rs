@@ -32,6 +32,10 @@ use crate::{pack, persist};
 
 pub static MUTED: AtomicBool = AtomicBool::new(false);
 
+/// "Mute in fullscreen" (default off), read by the event tap on every
+/// event, mirrored from the window switch.
+pub static AUTO_MUTE_FULLSCREEN: AtomicBool = AtomicBool::new(false);
+
 /// Set while the event tap cannot be created, cleared as soon as one key
 /// event arrives. Lets the window tell "allowed but still silent" apart
 /// from "not allowed yet".
@@ -46,7 +50,7 @@ const VOLUMES: [u32; 9] = [10, 25, 40, 55, 70, 85, 100, 150, 200];
 // ---- Layout: the same geometry as the Windows settings window ----
 
 const WIN_W: f64 = 920.0;
-const WIN_H: f64 = 800.0;
+const WIN_H: f64 = 960.0;
 const SIDEBAR: f64 = 184.0;
 const INSET: f64 = 48.0;
 const GROUP: f64 = 108.0;
@@ -366,6 +370,8 @@ struct Ivars {
     volume_value: RefCell<Option<Retained<NSTextField>>>,
     slider: RefCell<Option<Retained<NSSlider>>>,
     mute_box: RefCell<Option<Retained<NSSwitch>>>,
+    hotkey_button: RefCell<Option<Retained<NSButton>>>,
+    fullscreen_box: RefCell<Option<Retained<NSSwitch>>>,
     startup_box: RefCell<Option<Retained<NSSwitch>>>,
     auto_box: RefCell<Option<Retained<NSSwitch>>>,
     permission_text: RefCell<Option<Retained<NSTextField>>>,
@@ -432,6 +438,28 @@ define_class!(
         fn toggle_mute(&self, _sender: Option<&AnyObject>) {
             MUTED.fetch_xor(true, Ordering::Relaxed);
             set_switch(&self.ivars().mute_box, MUTED.load(Ordering::Relaxed));
+        }
+
+        #[unsafe(method(captureHotkey:))]
+        fn capture_hotkey(&self, _sender: Option<&AnyObject>) {
+            // The event tap captures the next combination and leaves it in
+            // CAPTURE_PENDING; the tick applies it. Clicking again cancels.
+            let capturing = !crate::hotkey::is_capturing();
+            crate::hotkey::set_capturing(capturing);
+            if let Some(b) = self.ivars().hotkey_button.borrow().as_ref() {
+                b.setTitle(&NSString::from_str(if capturing {
+                    "Press keys…"
+                } else {
+                    &crate::hotkey::current().display()
+                }));
+            }
+        }
+
+        #[unsafe(method(toggleAutoMuteFullscreen:))]
+        fn toggle_auto_mute_fullscreen(&self, _sender: Option<&AnyObject>) {
+            let on = switch_on(&self.ivars().fullscreen_box);
+            AUTO_MUTE_FULLSCREEN.store(on, Ordering::Relaxed);
+            persist::remember_mute_in_fullscreen(on);
         }
 
         #[unsafe(method(toggleStartup:))]
@@ -637,6 +665,10 @@ impl Target {
                 .unwrap_or_default(),
         );
         set_switch(&iv.mute_box, MUTED.load(Ordering::Relaxed));
+        set_switch(
+            &iv.fullscreen_box,
+            AUTO_MUTE_FULLSCREEN.load(Ordering::Relaxed),
+        );
         set_switch(&iv.startup_box, launch_agent_on());
         set_switch(&iv.auto_box, update_state().lock().unwrap().auto);
         let v = VOLUME.load(Ordering::Relaxed);
@@ -650,6 +682,23 @@ impl Target {
     /// The parts that change on their own: update check and permission.
     fn refresh_status(&self) {
         let iv = self.ivars();
+        // A capture finished on the tap thread; the mute switch follows
+        // hotkey toggles from there too.
+        let pending = crate::macos::CAPTURE_PENDING.swap(0, Ordering::Relaxed);
+        if pending == 1 {
+            crate::hotkey::set_capturing(false);
+        } else if pending > 1 {
+            crate::hotkey::set_capturing(false);
+            crate::hotkey::set(crate::hotkey::Hotkey::unpack((pending - 2) as u32));
+        }
+        set_switch(&iv.mute_box, MUTED.load(Ordering::Relaxed));
+        if let Some(b) = iv.hotkey_button.borrow().as_ref() {
+            b.setTitle(&NSString::from_str(if crate::hotkey::is_capturing() {
+                "Press keys…"
+            } else {
+                &crate::hotkey::current().display()
+            }));
+        }
         set_text(&iv.update_text, &update_hint());
         {
             let state = update_state().lock().unwrap().state;
@@ -1174,6 +1223,49 @@ fn build_general_page(target: &Target, parent: &NSView, mtm: MainThreadMarker) {
         parent,
         mtm,
         &mut y,
+        None,
+        true,
+        72.0,
+        "Mute hotkey",
+        "Toggle mute from anywhere. Click, then press a new combination.",
+        "",
+        RIGHT - 180.0,
+        |p, mid| {
+            *iv.hotkey_button.borrow_mut() = Some(button(
+                p,
+                target,
+                &crate::hotkey::current().display(),
+                sel!(captureHotkey:),
+                [RIGHT - 168.0, mid - 14.0, RIGHT, mid + 14.0],
+                mtm,
+            ));
+        },
+    );
+    place_row(
+        parent,
+        mtm,
+        &mut y,
+        None,
+        true,
+        72.0,
+        "Mute in fullscreen",
+        "Stay silent while a fullscreen app is in front.",
+        "",
+        RIGHT - 60.0,
+        |p, mid| {
+            *iv.fullscreen_box.borrow_mut() = Some(toggle_switch(
+                p,
+                target,
+                sel!(toggleAutoMuteFullscreen:),
+                [RIGHT - 44.0, mid - 11.0, RIGHT, mid + 11.0],
+                mtm,
+            ));
+        },
+    );
+    place_row(
+        parent,
+        mtm,
+        &mut y,
         Some("startup"),
         false,
         72.0,
@@ -1550,6 +1642,8 @@ pub fn run_ui(
             volume_value: RefCell::new(None),
             slider: RefCell::new(None),
             mute_box: RefCell::new(None),
+            hotkey_button: RefCell::new(None),
+            fullscreen_box: RefCell::new(None),
             startup_box: RefCell::new(None),
             auto_box: RefCell::new(None),
             page_general: RefCell::new(None),

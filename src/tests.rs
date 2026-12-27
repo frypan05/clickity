@@ -66,6 +66,30 @@ fn release_versions_compare() {
 
 #[cfg(windows)]
 #[test]
+fn fullscreen_rect_covers_monitor() {
+    use crate::win::rect_covers_monitor;
+    // Exact cover of the monitor.
+    assert!(rect_covers_monitor(0, 0, 1920, 1080, 0, 0, 1920, 1080));
+    // A maximized window that leaves the taskbar showing is not fullscreen.
+    assert!(!rect_covers_monitor(0, 0, 1920, 1040, 0, 0, 1920, 1080));
+    assert!(!rect_covers_monitor(0, 0, 1900, 1080, 0, 0, 1920, 1080));
+    // Within the 2px tolerance on every edge.
+    assert!(rect_covers_monitor(1, 1, 1919, 1079, 0, 0, 1920, 1080));
+    assert!(rect_covers_monitor(2, 0, 1918, 1080, 0, 0, 1920, 1080));
+    // Just outside the tolerance.
+    assert!(!rect_covers_monitor(3, 0, 1920, 1080, 0, 0, 1920, 1080));
+    assert!(!rect_covers_monitor(0, 0, 1917, 1080, 0, 0, 1920, 1080));
+    // Larger than the monitor (borderless with a shadow border).
+    assert!(rect_covers_monitor(-8, -8, 1928, 1088, 0, 0, 1920, 1080));
+    // A secondary monitor at a positive offset.
+    assert!(rect_covers_monitor(
+        1920, 0, 3840, 1080, 1920, 0, 3840, 1080
+    ));
+    assert!(!rect_covers_monitor(0, 0, 1920, 1080, 1920, 0, 3840, 1080));
+}
+
+#[cfg(windows)]
+#[test]
 fn checked_ago_reads() {
     use crate::ui::checked_ago;
     assert_eq!(checked_ago(100, 130), "just now");

@@ -40,7 +40,7 @@ clickity "$HOME/Downloads/my-sound-pack.zip"
 2. Open Clickity from the Start menu and choose your sound pack `.zip`.
 3. The tray icon (near the clock) has: open another pack, mute, volume, start with Windows, quit.
 
-The selected pack name and its location are shown in the app. The chosen keyboard and mouse packs are remembered, so quitting (window close keeps it in the tray; tray **Quit** exits) and relaunching reloads the same packs. Volume is remembered too; update settings reset on restart.
+The selected pack name and its location are shown in the app. The chosen keyboard and mouse packs are remembered, so quitting (window close keeps it in the tray; tray **Quit** exits) and relaunching reloads the same packs. Volume is remembered too; update settings reset on restart. Press **Ctrl+Shift+M** (rebindable in Settings) to toggle mute from anywhere, and optionally turn on **Mute in fullscreen** to stay silent while a fullscreen app is in front.
 When an update is available, choose **Download**; Clickity closes for installation and should reopen automatically afterward.
 
 - SmartScreen may warn because the exe is unsigned ("More info" then "Run anyway").
@@ -52,12 +52,12 @@ When an update is available, choose **Download**; Clickity closes for installati
 3. Clickity opens its window and a **Clickity** item appears in the menu bar (no Dock icon). Choose your sound pack `.zip` with **Choose ZIP** in the window or **Open keyboard pack...** in the menu-bar menu.
 4. Allow Clickity under **System Settings > Privacy & Security > Accessibility** so it can hear key presses. Monitoring retries automatically after permission is granted. If an update leaves the old entry switched on but Clickity still silent, choose **Allow Accessibility…** (or **Accessibility: allowed**) in the menu-bar menu and press **Repair permission**: it removes the stale entry and registers the current build again. Running Clickity from the DMG or Downloads instead of Applications also keeps the permission from sticking; drag it to Applications first.
 
-The window has the same rows as on Windows: keyboard/mouse pack, volume, mute, **Start with macOS** (a LaunchAgent), automatic update checks and update status. The menu-bar menu mirrors the Windows tray menu, ending in **Quit Clickity**. Quitting never loses your selection: the chosen packs are remembered and reload on the next launch. The app does not record or send typed text.
+The window has the same rows as on Windows: keyboard/mouse pack, volume, mute, a rebindable mute hotkey (Ctrl+Shift+M by default), optional **Mute in fullscreen**, **Start with macOS** (a LaunchAgent), automatic update checks and update status. The menu-bar menu mirrors the Windows tray menu, ending in **Quit Clickity**. Quitting never loses your selection: the chosen packs are remembered and reload on the next launch. The app does not record or send typed text.
 
 ## Linux
 Debian/Ubuntu/Mint: `sudo apt install ./Clickity-linux-amd64.deb`
 Fedora: `sudo dnf install ./Clickity-linux-x86_64.rpm`
-Arch, Zorin and anything else: download `Clickity-linux-x86_64.AppImage`, then `chmod +x Clickity-linux-x86_64.AppImage` and run it. The AppImage needs FUSE and a GTK 4 runtime; on Arch: `sudo pacman -S fuse2 gtk4`. The window opens at launch. A tray icon also requires a StatusNotifier/AppIndicator host; GNOME may need an extension.
+Arch, Zorin and anything else: download `Clickity-linux-x86_64.AppImage`, then `chmod +x Clickity-linux-x86_64.AppImage` and run it. The AppImage needs FUSE and a GTK 4 runtime; on Arch: `sudo pacman -S fuse2 gtk4`. The window opens at launch, with the same mute hotkey and **Mute in fullscreen** rows (fullscreen detection is X11 only; on Wayland it never triggers). A tray icon also requires a StatusNotifier/AppIndicator host; GNOME may need an extension.
 
 Then, for every Linux install:
 1. Allow reading the keyboard once: `sudo usermod -aG input $USER`, then log out and in. Note that this lets any program of yours read all keystrokes.

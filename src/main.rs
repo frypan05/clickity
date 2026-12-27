@@ -2,6 +2,7 @@
 #![cfg_attr(all(windows, not(test)), windows_subsystem = "windows")]
 
 mod audio;
+mod hotkey;
 mod keys;
 mod pack;
 mod persist;
@@ -23,6 +24,7 @@ mod win;
 mod tests;
 
 fn main() {
+    hotkey::init();
     #[cfg(windows)]
     win::run();
     #[cfg(target_os = "linux")]

@@ -12,19 +12,22 @@ use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Registry::*;
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+    GetAsyncKeyState, MapVirtualKeyW, ReleaseCapture, SetCapture, SetFocus,
+};
 use windows_sys::Win32::UI::Shell::ShellExecuteW;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 use crate::win::{
-    wide, WM_CHECK_UPDATE, WM_CHOOSE, WM_CHOOSE_MOUSE, WM_DOWNLOAD_UPDATE, WM_TOGGLE_AUTO_UPDATE,
-    WM_TOGGLE_MUTE, WM_TOGGLE_STARTUP, WM_VOLUME,
+    wide, WM_CHECK_UPDATE, WM_CHOOSE, WM_CHOOSE_MOUSE, WM_DOWNLOAD_UPDATE, WM_SET_HOTKEY,
+    WM_TOGGLE_AUTO_MUTE_FULLSCREEN, WM_TOGGLE_AUTO_UPDATE, WM_TOGGLE_MUTE, WM_TOGGLE_STARTUP,
+    WM_VOLUME,
 };
 
 const CLASS: &str = "clickity-ui";
 // Window and layout in 96-DPI units, matching Wisp's Settings geometry.
 const W: i32 = 920;
-const H: i32 = 800;
+const H: i32 = 960;
 const SIDEBAR: i32 = 184;
 const INSET: i32 = 48;
 const GROUP: i32 = 108;
@@ -66,6 +69,8 @@ const HIT_SLIDER: i32 = 25;
 const HIT_AUTOUPDATE: i32 = 26;
 const HIT_UPDATE_STATUS: i32 = 27;
 const HIT_CHOOSE_MOUSE: i32 = 28;
+const HIT_HOTKEY: i32 = 29;
+const HIT_AUTO_MUTE_FULLSCREEN: i32 = 30;
 
 // Update-check states shown on the general page.
 const UPD_IDLE: u8 = 0;
@@ -101,6 +106,7 @@ static mut MOUSE_PACK_PATH: String = String::new();
 static mut PAGE: usize = 0;
 static mut PAGE_ACCENT: u32 = FALLBACK_ACCENT;
 static mut MUTED_ON: bool = false;
+static mut AUTO_MUTE_FULLSCREEN_ON: bool = false;
 static mut STARTUP_ON: bool = false;
 static mut AUTO_UPDATE_ON: bool = true;
 static mut UPDATE_STATE: u8 = UPD_IDLE;
@@ -456,6 +462,30 @@ unsafe fn specs() -> Vec<Spec> {
             "Silence key sounds without unloading the pack.",
             Control::Toggle(*std::ptr::addr_of!(MUTED_ON)),
         ),
+        {
+            let capturing = crate::hotkey::is_capturing();
+            Spec {
+                section: None,
+                label: "Mute hotkey".into(),
+                hint: if capturing {
+                    "Press a key combination… Esc to cancel.".into()
+                } else {
+                    "Toggle mute from anywhere. Click to rebind.".into()
+                },
+                subhint: String::new(),
+                control: Control::Chip(if capturing {
+                    "Press keys…".into()
+                } else {
+                    crate::hotkey::current().display()
+                }),
+            }
+        },
+        Spec::new(
+            None,
+            "Mute in fullscreen",
+            "Stay silent while a fullscreen app is in front.",
+            Control::Toggle(*std::ptr::addr_of!(AUTO_MUTE_FULLSCREEN_ON)),
+        ),
         Spec::new(
             Some("startup"),
             "Start with Windows",
@@ -534,12 +564,14 @@ fn row_hit_code(row: &Placed) -> i32 {
     match &row.control {
         Control::Toggle(_) => match row.label.as_str() {
             "Mute" => HIT_MUTE,
+            "Mute in fullscreen" => HIT_AUTO_MUTE_FULLSCREEN,
             "Check automatically" => HIT_AUTOUPDATE,
             _ => HIT_STARTUP,
         },
         Control::Chip(_) => match row.label.as_str() {
             "Keyboard pack" => HIT_CHOOSE,
             "Mouse pack" => HIT_CHOOSE_MOUSE,
+            "Mute hotkey" => HIT_HOTKEY,
             "Update status" => HIT_UPDATE_STATUS,
             _ => HIT_STIKI,
         },
@@ -787,6 +819,52 @@ unsafe fn set_hover(code: i32, window: HWND) {
     }
 }
 
+/// While rebinding, the next non-modifier press becomes the mute hotkey
+/// (Escape alone cancels). The owner window applies and saves it.
+unsafe fn capture_key(window: HWND, wparam: WPARAM, lparam: LPARAM) {
+    if lparam & (1 << 30) != 0 {
+        return; // auto-repeat
+    }
+    let vk = wparam as u32;
+    let down = |v: u32| GetAsyncKeyState(v as i32) as u16 & 0x8000 != 0;
+    let bits = down(0x11) as u32
+        | (down(0x12) as u32) << 1
+        | (down(0x10) as u32) << 2
+        | ((down(0x5B) || down(0x5C)) as u32) << 3;
+    if vk == 0x1B && bits == 0 {
+        crate::hotkey::set_capturing(false);
+        InvalidateRect(window, null(), 0);
+        return;
+    }
+    if matches!(
+        vk,
+        0x10 | 0x11 | 0x12 | 0x5B | 0x5C | 0xA0 | 0xA1 | 0xA2 | 0xA3
+    ) {
+        return; // a modifier on its own: wait for the trigger key
+    }
+    let scan = MapVirtualKeyW(vk, 0) as u8; // MAPVK_VK_TO_VSC
+    if scan == 0 {
+        return;
+    }
+    let key = scan | if lparam & (1 << 24) != 0 { 128 } else { 0 };
+    let hotkey = crate::hotkey::Hotkey::from_bits(bits, key);
+    PostMessageW(OWNER, WM_SET_HOTKEY, hotkey.pack() as WPARAM, 0);
+    capture_done_inner(window);
+}
+
+unsafe fn capture_done_inner(window: HWND) {
+    crate::hotkey::set_capturing(false);
+    InvalidateRect(window, null(), 0);
+}
+
+/// Called by the owner after a captured combination is applied.
+pub unsafe fn capture_done() {
+    crate::hotkey::set_capturing(false);
+    if !WINDOW.is_null() {
+        InvalidateRect(WINDOW, null(), 0);
+    }
+}
+
 unsafe extern "system" fn window_proc(
     window: HWND,
     msg: u32,
@@ -794,6 +872,12 @@ unsafe extern "system" fn window_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     match msg {
+        WM_KEYDOWN | WM_SYSKEYDOWN if crate::hotkey::is_capturing() => {
+            capture_key(window, wparam, lparam);
+        }
+        WM_KILLFOCUS if crate::hotkey::is_capturing() => {
+            capture_done_inner(window);
+        }
         WM_PAINT => paint(window),
         WM_ERASEBKGND => return 1, // we paint everything ourselves
         WM_MOUSEMOVE => {
@@ -842,6 +926,17 @@ unsafe extern "system" fn window_proc(
                 }
                 HIT_MUTE => {
                     PostMessageW(OWNER, WM_TOGGLE_MUTE, 0, 0);
+                }
+                HIT_HOTKEY => {
+                    // Clicking again (or anywhere) while capturing cancels.
+                    crate::hotkey::set_capturing(!crate::hotkey::is_capturing());
+                    if crate::hotkey::is_capturing() {
+                        SetFocus(window);
+                    }
+                    InvalidateRect(window, null(), 0);
+                }
+                HIT_AUTO_MUTE_FULLSCREEN => {
+                    PostMessageW(OWNER, WM_TOGGLE_AUTO_MUTE_FULLSCREEN, 0, 0);
                 }
                 HIT_STARTUP => {
                     PostMessageW(OWNER, WM_TOGGLE_STARTUP, 0, 0);
@@ -912,8 +1007,16 @@ pub unsafe fn set_mouse_pack(name: &str, path: Option<&std::path::Path>) {
 }
 
 /// Reflects the tray-owned state (mute, startup, volume, updates) in the window.
-pub unsafe fn sync(muted: bool, startup: bool, volume: u32, auto_update: bool, last_check: u64) {
+pub unsafe fn sync(
+    muted: bool,
+    auto_mute_fullscreen: bool,
+    startup: bool,
+    volume: u32,
+    auto_update: bool,
+    last_check: u64,
+) {
     MUTED_ON = muted;
+    AUTO_MUTE_FULLSCREEN_ON = auto_mute_fullscreen;
     STARTUP_ON = startup;
     VOL = volume;
     AUTO_UPDATE_ON = auto_update;

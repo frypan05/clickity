@@ -10,6 +10,7 @@ use std::ptr::{null, null_mut};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc::Sender, Arc, OnceLock};
 use windows_sys::Win32::Foundation::*;
+use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO};
 use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Registry::*;
@@ -29,6 +30,8 @@ pub const WM_TOGGLE_AUTO_UPDATE: u32 = WM_APP + 8;
 pub const WM_CHECK_UPDATE: u32 = WM_APP + 9;
 pub const WM_CHOOSE_MOUSE: u32 = WM_APP + 11;
 pub const WM_DOWNLOAD_UPDATE: u32 = WM_APP + 12;
+pub const WM_SET_HOTKEY: u32 = WM_APP + 14; // wparam carries the packed combination
+pub const WM_TOGGLE_AUTO_MUTE_FULLSCREEN: u32 = WM_APP + 15;
 const WM_UPDATE_DONE: u32 = WM_APP + 13; // wparam: 1 downloaded, 0 failed
 const WM_UPDATE_RESULT: u32 = WM_APP + 10; // wparam: 0 failed, 1 current, 2 available; lparam: Box<String> "version\nurl"
 const ID_WINDOW: usize = 5;
@@ -40,6 +43,12 @@ static MUTED: AtomicBool = AtomicBool::new(false);
 static CHECKING: AtomicBool = AtomicBool::new(false);
 static DOWNLOADING: AtomicBool = AtomicBool::new(false);
 static AUTO_UPDATE: AtomicBool = AtomicBool::new(true);
+/// "Mute in fullscreen": read by both hooks on every event, so it lives in
+/// an atomic, mirrored from the App field like `AUTO_UPDATE`.
+static AUTO_MUTE_FULLSCREEN: AtomicBool = AtomicBool::new(false);
+/// The hidden owner window, so the keyboard-hook thread can ask it to
+/// toggle mute when the hotkey arrives (the owner owns state and UI sync).
+static OWNER_HWND: OnceLock<usize> = OnceLock::new();
 const ID_OPEN: usize = 1;
 const ID_OPEN_MOUSE: usize = 6;
 const ID_MUTE: usize = 2;
@@ -57,6 +66,7 @@ struct App {
     taskbar_created: u32,
     last_check: u64, // unix seconds; 0 = never checked
     auto_update: bool,
+    auto_mute_fullscreen: bool,
     update_version: String, // empty unless a newer release is known
     update_url: String,
 }
@@ -80,6 +90,7 @@ fn check_is_due(last_check: u64) -> bool {
 unsafe fn sync_ui(app: *const App) {
     ui::sync(
         MUTED.load(Ordering::Relaxed),
+        (*app).auto_mute_fullscreen,
         starts_with_windows(),
         VOLUME.load(Ordering::Relaxed),
         (*app).auto_update,
@@ -687,6 +698,72 @@ const STALE_MS: u32 = 1200;
 
 /// When each held key last reported "down"; used only on the hook thread.
 static mut HELD: [Option<u32>; 256] = [None; 256];
+/// Keys whose press was the mute hotkey (or a capture): their release must
+/// also stay silent, or unmuting would play the combination's release.
+static mut SUPPRESSED: [bool; 256] = [false; 256];
+
+/// Whether a window rect covers a monitor rect. The comparison itself is
+/// shared with the other platforms (`hotkey::rect_covers_monitor`); this
+/// wrapper keeps the Win32-shaped call site and its tests.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn rect_covers_monitor(
+    win_left: i32,
+    win_top: i32,
+    win_right: i32,
+    win_bottom: i32,
+    mon_left: i32,
+    mon_top: i32,
+    mon_right: i32,
+    mon_bottom: i32,
+) -> bool {
+    crate::hotkey::rect_covers_monitor(
+        win_left, win_top, win_right, win_bottom, mon_left, mon_top, mon_right, mon_bottom,
+    )
+}
+
+/// True when the foreground window covers its whole monitor (a fullscreen
+/// game or a maximized app in fullscreen mode). Checked on each key/mouse
+/// event only while the setting is on — no polling when it is off. Any
+/// failure (no foreground window, no monitor info) is not fullscreen.
+unsafe fn foreground_is_fullscreen() -> bool {
+    let foreground = GetForegroundWindow();
+    if foreground.is_null() {
+        return false;
+    }
+    // MONITOR_DEFAULTTONEAREST (2): the nearest monitor to the window.
+    let monitor = MonitorFromWindow(foreground, 2);
+    if monitor.is_null() {
+        return false;
+    }
+    let mut info: MONITORINFO = std::mem::zeroed();
+    info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+    if GetMonitorInfoW(monitor, &mut info) == 0 {
+        return false;
+    }
+    let mut rect: RECT = std::mem::zeroed();
+    if GetWindowRect(foreground, &mut rect) == 0 {
+        return false;
+    }
+    rect_covers_monitor(
+        rect.left,
+        rect.top,
+        rect.right,
+        rect.bottom,
+        info.rcMonitor.left,
+        info.rcMonitor.top,
+        info.rcMonitor.right,
+        info.rcMonitor.bottom,
+    )
+}
+
+/// Manual mute, plus the optional fullscreen mute. The manual `MUTED`
+/// state is never flipped by fullscreen, so leaving a fullscreen app
+/// restores exactly what the user set. Short-circuits: the Win32 checks
+/// run only when manual mute is off and the setting is on.
+unsafe fn effectively_muted() -> bool {
+    MUTED.load(Ordering::Relaxed)
+        || (AUTO_MUTE_FULLSCREEN.load(Ordering::Relaxed) && foreground_is_fullscreen())
+}
 
 unsafe extern "system" fn keyboard_hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION as i32 {
@@ -714,7 +791,34 @@ unsafe fn key_event(k: &KBDLLHOOKSTRUCT) {
     let held = &mut (*std::ptr::addr_of_mut!(HELD))[key as usize];
     let repeat = pressed && held.is_some_and(|t| k.time.wrapping_sub(t) < STALE_MS);
     *held = pressed.then_some(k.time);
-    if !repeat && !MUTED.load(Ordering::Relaxed) {
+    // The global mute hotkey: checked before the mute gate, so it can also
+    // unmute — and paused while the settings window is capturing a new one.
+    if pressed && !repeat && key < 250 && !crate::hotkey::is_capturing() {
+        use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+        let down = |vk: i32| GetAsyncKeyState(vk) as u16 & 0x8000 != 0;
+        let combo = crate::hotkey::current();
+        let mods_held = |m: u8| match m {
+            42 | 54 => down(0x10),                 // ShiftLeft/Right -> VK_SHIFT
+            29 | 157 => down(0x11),                // ControlLeft/Right -> VK_CONTROL
+            56 | 184 => down(0x12),                // AltLeft/Right -> VK_MENU
+            219 | 220 => down(0x5B) || down(0x5C), // MetaLeft/Right -> VK_LWIN/RWIN
+            _ => false,
+        };
+        if combo.matches(key, mods_held) {
+            (*std::ptr::addr_of_mut!(SUPPRESSED))[key as usize] = true;
+            if let Some(&owner) = OWNER_HWND.get() {
+                PostMessageW(owner as HWND, WM_TOGGLE_MUTE, 0, 0);
+            }
+            return;
+        }
+    }
+    if (*std::ptr::addr_of!(SUPPRESSED))[key as usize] {
+        if !pressed {
+            (*std::ptr::addr_of_mut!(SUPPRESSED))[key as usize] = false;
+        }
+        return;
+    }
+    if !repeat && !effectively_muted() {
         if let Some(tx) = KEYS.get() {
             let _ = tx.send(Msg::Key { key, pressed });
         }
@@ -732,7 +836,7 @@ unsafe extern "system" fn mouse_hook(code: i32, wparam: WPARAM, lparam: LPARAM) 
             WM_MBUTTONUP => (keys::MOUSE_MIDDLE, false),
             _ => return CallNextHookEx(null_mut(), code, wparam, lparam),
         };
-        if !MUTED.load(Ordering::Relaxed) {
+        if !effectively_muted() {
             if let Some(tx) = KEYS.get() {
                 let _ = tx.send(Msg::Key { key, pressed });
             }
@@ -804,6 +908,20 @@ unsafe extern "system" fn window_proc(
             MUTED.fetch_xor(true, Ordering::Relaxed);
             sync_ui(app);
             tray(window, &*app, NIM_MODIFY);
+            return 0;
+        }
+        WM_SET_HOTKEY => {
+            crate::hotkey::set(crate::hotkey::Hotkey::unpack(wparam as u32));
+            ui::capture_done();
+            sync_ui(app);
+            tray(window, &*app, NIM_MODIFY);
+            return 0;
+        }
+        WM_TOGGLE_AUTO_MUTE_FULLSCREEN => {
+            (*app).auto_mute_fullscreen = !(*app).auto_mute_fullscreen;
+            AUTO_MUTE_FULLSCREEN.store((*app).auto_mute_fullscreen, Ordering::Relaxed);
+            crate::persist::remember_mute_in_fullscreen((*app).auto_mute_fullscreen);
+            sync_ui(app);
             return 0;
         }
         WM_TOGGLE_STARTUP => {
@@ -1024,10 +1142,13 @@ pub fn run() {
             taskbar_created: RegisterWindowMessageW(wide("TaskbarCreated").as_ptr()),
             last_check: 0,
             auto_update: true,
+            auto_mute_fullscreen: crate::persist::mute_in_fullscreen(),
             update_version: String::new(),
             update_url: String::new(),
         }));
         SetWindowLongPtrW(window, GWLP_USERDATA, app as isize);
+        AUTO_MUTE_FULLSCREEN.store((*app).auto_mute_fullscreen, Ordering::Relaxed);
+        let _ = OWNER_HWND.set(window as usize);
         tray(window, &*app, NIM_ADD);
 
         sync_ui(app);
