@@ -605,7 +605,7 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
   </div>
   <div>
     <h1 id="sounds-title">Pick your sound.</h1>
-    <p class="hint mono">Click a cap to hear it &middot; type or click to test it &middot; arrow keys switch packs</p>
+    <p class="hint mono">Type to hear it &middot; arrow keys switch packs</p>
   </div>
   <div class="shelf">
     <div class="group"><h2>Keyboard packs</h2><span class="hint mono" data-n="key"></span></div>
@@ -873,7 +873,7 @@ window.CLICKITY_PACKS = [
     var group = p.kind === "mouse" ? "mouse" : "key", n = ++numbers[group];
     no.textContent = (n < 10 ? "0" : "") + n; name.textContent = p.name; kind.textContent = p.kind === "mouse" ? "Mouse" : "Keyboard";
     b.append(no, name, kind);
-    b.addEventListener("click", function () { select(i); audition(); });
+    b.addEventListener("click", function () { select(i); load(i); });
     $("tray-" + group).appendChild(b);
     return b;
   });
@@ -896,23 +896,8 @@ window.CLICKITY_PACKS = [
     all("[data-try]").forEach(function (a) { a.innerHTML = (mouse ? "Click" : "Type") + " with it &rarr;"; });
     if (mouse) $("pad").blur();
   }
-  var demo = [];
-  function stopDemo() { demo.forEach(clearTimeout); demo = []; }
-  function audition() {
-    stopDemo();
-    var i = current;
-    load(i).then(function () {
-      if (i !== current) return;
-      stopDemo();
-      var codes = PACKS[i].kind === "mouse" ? ["MouseLeft", "MouseLeft", "MouseRight"] : ["KeyC", "KeyL", "KeyI", "KeyC", "KeyK", "Space"];
-      codes.forEach(function (code, n) {
-        demo.push(setTimeout(function () { play(code, false); }, n * 150));
-        demo.push(setTimeout(function () { play(code, true); }, n * 150 + 90));
-      });
-    });
-  }
   all("[data-step]").forEach(function (b) {
-    b.addEventListener("click", function () { select(current + Number(b.dataset.step)); audition(); });
+    b.addEventListener("click", function () { select(current + Number(b.dataset.step)); load(current); });
   });
 
   // Live waveform of whatever is playing.
@@ -963,7 +948,7 @@ window.CLICKITY_PACKS = [
     if (activates) return;
     var step = /^Arrow(Up|Down)$/.test(e.code) || (v === "sounds" && /^Arrow(Left|Right)$/.test(e.code));
     if (v !== "home" && step) {
-      e.preventDefault(); stopDemo();
+      e.preventDefault();
       select(current + (/Up|Left/.test(e.code) ? -1 : 1));
     } else if (e.code === "Space" && t === document.body) e.preventDefault();
     var code = e.code;
@@ -972,7 +957,7 @@ window.CLICKITY_PACKS = [
       e.preventDefault(); code = "MouseLeft";
       if (!e.repeat) counted();
     }
-    if (!e.repeat) { stopDemo(); press(code); }
+    if (!e.repeat) press(code);
   });
   document.addEventListener("keyup", function (e) {
     release(e.code);
@@ -1006,7 +991,7 @@ window.CLICKITY_PACKS = [
     var part = e.target.closest(".mk");
     var code = part && e.button === 0 ? part.getAttribute("data-code") : e.button === 2 ? "MouseRight" : e.button === 1 ? "MouseMiddle" : "MouseLeft";
     if (e.button !== 0 || part) e.preventDefault();
-    stopDemo(); press(code);
+    press(code);
     if (view() === "type") counted();
     function up() {
       window.removeEventListener("pointerup", up);
@@ -1028,7 +1013,7 @@ window.CLICKITY_PACKS = [
     var hash = location.hash;
     var name = /^#(\/sounds|soundpacks)$/.test(hash) ? "sounds" : /^#(\/type|try)$/.test(hash) ? "type" : "home";
     var changed = name !== view();
-    stopDemo(); Object.keys(held).forEach(release);
+    Object.keys(held).forEach(release);
     document.body.setAttribute("data-view", name);
     document.title = titles[name];
     if (changed) {
