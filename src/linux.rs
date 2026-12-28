@@ -19,10 +19,10 @@ const USAGE: &str = "usage: clickity [--version] PACK.zip [--mouse MOUSEPACK.zip
 
 /// Set by the UI: called (after the state change) when the mute hotkey is
 /// pressed or a capture finishes, so the window and tray can refresh.
-static HOTKEY_CALLBACK: OnceLock<Mutex<Option<Arc<dyn Fn(crate::hotkey::Event) + Send + Sync>>>> =
-    OnceLock::new();
+type HotkeyCallback = Arc<dyn Fn(crate::hotkey::Event) + Send + Sync>;
+static HOTKEY_CALLBACK: OnceLock<Mutex<Option<HotkeyCallback>>> = OnceLock::new();
 
-pub fn set_hotkey_callback(cb: Arc<dyn Fn(crate::hotkey::Event) + Send + Sync>) {
+pub fn set_hotkey_callback(cb: HotkeyCallback) {
     *HOTKEY_CALLBACK
         .get_or_init(|| Mutex::new(None))
         .lock()
@@ -134,6 +134,7 @@ fn devices() -> (Vec<File>, bool) {
 /// and atom ids are opened once, lazily, on the listener thread. On
 /// Wayland there is no X11 root window to ask, so this simply never
 /// reports fullscreen there.
+#[allow(dead_code)] // FFI layouts: fields exist for C struct layout, not all are read
 mod xcb_ffi {
     use std::ffi::c_void;
 

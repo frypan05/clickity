@@ -81,6 +81,9 @@ impl Hotkey {
             | (self.meta as u32) << 3
     }
 
+    // Packing a combination into a message/atomic is only used by the
+    // Windows and macOS front ends; Linux passes the struct itself.
+    #[cfg(any(windows, target_os = "macos"))]
     pub fn from_bits(bits: u32, key: u8) -> Hotkey {
         Hotkey {
             ctrl: bits & 1 != 0,
@@ -91,10 +94,12 @@ impl Hotkey {
         }
     }
 
+    #[cfg(any(windows, target_os = "macos"))]
     pub fn pack(&self) -> u32 {
         self.mods_bits() | (self.key as u32) << 8
     }
 
+    #[cfg(any(windows, target_os = "macos"))]
     pub fn unpack(packed: u32) -> Hotkey {
         Hotkey::from_bits(packed & 0xff, (packed >> 8) as u8)
     }
@@ -392,10 +397,17 @@ mod tests {
             },
         ] {
             assert_eq!(Hotkey::parse(&hotkey.encode()), Some(hotkey));
-            assert_eq!(Hotkey::unpack(hotkey.pack()), hotkey);
         }
         assert_eq!(Hotkey::parse("ctrl+shift+m"), Some(Hotkey::DEFAULT));
         assert_eq!(Hotkey::parse("bogus"), None);
         assert_eq!(Hotkey::parse("ctrl+shift"), None); // no trigger key
+    }
+
+    #[cfg(any(windows, target_os = "macos"))]
+    #[test]
+    fn pack_unpack_round_trips() {
+        for hotkey in [Hotkey::DEFAULT, Hotkey::from_bits(0b1010, 57)] {
+            assert_eq!(Hotkey::unpack(hotkey.pack()), hotkey);
+        }
     }
 }
