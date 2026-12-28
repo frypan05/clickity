@@ -14,6 +14,7 @@
 <style>
 :root {
   --ink: #0d0d0f;
+  --graphite: #41444a;
   --muted: #6b6b73;
   --line: #e7e7ea;
   --paper: #ffffff;
@@ -95,13 +96,13 @@ a { color: inherit; }
 
 /* ---------- hero keyboard ---------- */
 .hero-kb { position: absolute; z-index: 0; overflow: visible; user-select: none; -webkit-user-select: none; }
-.hero-kb .hk { cursor: pointer; touch-action: manipulation; }
-.hero-kb .cap { transition: transform .12s cubic-bezier(.3,1.6,.5,1); }
-.hero-kb .top-face { transition: fill .25s; }
-.hero-kb .down .cap { transform: translateY(var(--travel)); transition-duration: .04s; }
-.hero-kb .down .top-face { fill: #ff5a1f; transition-duration: 0s; }
-.hero-kb .down text { fill: #fff; }
-.hero-kb text { font-family: var(--mono); font-weight: 500; text-anchor: middle; pointer-events: none; }
+:is(.hero-kb, #type-kb) .hk { cursor: pointer; touch-action: manipulation; }
+:is(.hero-kb, #type-kb) .cap { transition: transform .12s cubic-bezier(.3,1.6,.5,1); }
+:is(.hero-kb, #type-kb) .top-face { transition: fill .25s; }
+:is(.hero-kb, #type-kb) .down .cap { transform: translateY(var(--travel)); transition-duration: .04s; }
+:is(.hero-kb, #type-kb) .down .top-face { fill: #ff5a1f; transition-duration: 0s; }
+:is(.hero-kb, #type-kb) .down text { fill: #fff; }
+:is(.hero-kb, #type-kb) text { font-family: var(--mono); font-weight: 500; text-anchor: middle; pointer-events: none; }
 .hero-copy, .hero .base { position: relative; z-index: 1; pointer-events: none; }
 .hero-copy .key, .hero .base a { pointer-events: auto; }
 .hero .top, .hero .status { z-index: 2; }
@@ -148,61 +149,110 @@ a { color: inherit; }
 .get { display: inline-flex; gap: 8px; align-items: center; font-size: 15px; font-weight: 500; text-underline-offset: 4px; }
 .item.you .tag { border-style: solid; background: var(--ink); color: var(--paper); }
 
-/* ---------- typing playground ---------- */
-.try { margin-top: 100px; }
-.try-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
-.try-head .list-title { padding-bottom: 14px; }
-.try-head h2 { font-size: clamp(28px, 4vw, 46px); font-weight: 500; letter-spacing: -.035em; line-height: 1.08; }
-.try-head > p { max-width: 24em; color: var(--muted); font-size: 18px; }
-.board-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 22px; padding: clamp(10px, 2.6vw, 32px);
-  background:
-    radial-gradient(55% 70% at 100% 100%, var(--orange) 0%, transparent 70%),
-    radial-gradient(40% 55% at 75% 80%, var(--amber) 0%, transparent 72%),
-    radial-gradient(40% 55% at 40% 100%, var(--pink) 0%, transparent 70%),
-    radial-gradient(45% 60% at 0% 0%, var(--violet) 0%, transparent 70%),
-    linear-gradient(115deg, #b3a1ff, var(--sky) 50%, #a9c8ff 100%); }
-.board-bar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.board-input { flex: 1 1 260px; min-width: 0; border: 0; border-radius: 999px; padding: 14px 22px; background: var(--paper); color: var(--ink); font: 500 16px var(--sans); }
-.pack-select { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 18px; border-radius: 999px; background: var(--paper); color: var(--muted); font: 11px var(--mono); text-transform: uppercase; }
-.pack-select select { max-width: 220px; border: 0; background: transparent; color: var(--ink); font: 500 14px var(--sans); text-transform: none; cursor: pointer; }
-/* sound pack menu (replaces the browser's own dropdown list) */
-.board-card { overflow: visible; }
-.board-card::after { border-radius: inherit; }
-.pack-select { position: relative; }
-.pack-trigger { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 8px 0; border: 0; background: none; color: var(--ink); font: 500 14px var(--sans); text-align: left; cursor: pointer; }
-.pack-trigger svg { flex: none; width: 12px; height: 12px; transition: transform .15s; }
-.pack-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
-.pack-menu { position: absolute; z-index: 10; top: calc(100% + 8px); right: 0; width: max(100%, 300px); max-width: calc(100vw - 56px); padding: 6px; list-style: none; border-radius: 16px; background: var(--paper); box-shadow: 0 18px 44px rgba(13,13,15,.22), 0 0 0 1px var(--line); text-transform: none; }
-.pack-menu[hidden] { display: none; }
-.pack-menu li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 11px; color: var(--ink); font: 500 14px/1.3 var(--sans); cursor: pointer; outline: none; }
-.pack-menu li:hover, .pack-menu li:focus { background: #f3f3f5; }
-.pack-menu li:focus-visible { box-shadow: inset 0 0 0 2px var(--ink); }
-.pack-menu li[aria-selected="true"] { background: var(--ink); color: var(--paper); }
-.pack-menu li[aria-selected="true"]::after { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
-@media (max-width: 860px) { .pack-select { flex: 1 1 100%; justify-content: space-between; } .pack-menu { left: 0; width: auto; max-width: none; } }
-.volume { display: flex; align-items: center; gap: 12px; padding: 0 20px; min-height: 52px; border-radius: 999px; background: var(--paper); text-transform: uppercase; }
-.volume input { width: 110px; accent-color: var(--ink); }
-.board { container-type: inline-size; }
-.keys { display: flex; flex-direction: column; gap: .6cqw; padding: 1.2cqw; border-radius: 16px; background: var(--ink); user-select: none; -webkit-user-select: none; }
-.krow { display: flex; gap: .6cqw; }
-.k { flex: var(--w, 1) 1 0; min-width: 0; height: 5.6cqw; display: flex; align-items: center; justify-content: center; overflow: hidden; white-space: nowrap; border: 0; border-radius: .9cqw; padding: 0; background: var(--paper); color: var(--ink); box-shadow: inset 0 -.4cqw 0 #d6d6dc; font-family: var(--mono); font-size: max(7px, 1.25cqw); cursor: pointer; touch-action: manipulation; transition: transform .06s, background .12s; }
-.krow.fn .k { height: 4cqw; }
-.k.down { background: var(--orange); color: var(--paper); box-shadow: none; transform: translateY(.3cqw); }
-.keys :focus-visible { outline-color: var(--paper); }
-.board-foot { display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-top: 14px; }
+/* ---------- doors to the two views ---------- */
+.doors { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 100px; }
+.door { display: flex; flex-direction: column; justify-content: space-between; gap: 48px; min-height: 300px; padding: 34px; border-radius: 22px; background: #e8e6e1; text-decoration: none; }
+.door.dark { background: var(--graphite); color: var(--paper); }
+.door h2 { font-size: clamp(32px, 4.4vw, 56px); font-weight: 500; letter-spacing: -.045em; line-height: 1; }
+.door .caps { display: flex; gap: 8px; }
+.door .caps i { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; background: var(--c, #f5f2ea); color: var(--ink); box-shadow: 0 7px 0 rgba(13,13,15,.28); font: 500 15px var(--mono); font-style: normal; transition: transform .12s, box-shadow .12s; }
+.door:hover .caps i { transform: translateY(5px); box-shadow: 0 2px 0 rgba(13,13,15,.28); }
+.door:hover .caps i:nth-child(2) { transition-delay: .06s; } .door:hover .caps i:nth-child(3) { transition-delay: .12s; } .door:hover .caps i:nth-child(4) { transition-delay: .18s; }
+.door .go { display: flex; justify-content: space-between; font-size: 16px; }
+
+/* ---------- views ---------- */
+.view { display: none; min-height: 100svh; margin: 12px; padding: 24px clamp(16px, 3vw, 40px) 40px; border-radius: 28px; background: #e8e6e1; }
+body[data-view="sounds"] #view-sounds, body[data-view="type"] #view-type { display: flex; flex-direction: column; gap: 24px; }
+body:not([data-view="home"]) .hero, body:not([data-view="home"]) main, body:not([data-view="home"]) footer, body:not([data-view="home"]) .star-toast { display: none; }
+.vbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--paper); }
+.tabs a { padding: 9px 18px; border-radius: 999px; text-decoration: none; text-transform: uppercase; }
+.tabs a[aria-current="page"] { background: var(--ink); color: var(--paper); }
+.vol { display: flex; align-items: center; gap: 10px; text-transform: uppercase; }
+.vol input { width: 100px; accent-color: var(--ink); }
+.view h1 { font-size: clamp(40px, 7vw, 96px); font-weight: 500; letter-spacing: -.055em; line-height: .95; }
+.hint { color: var(--muted); text-transform: uppercase; }
+.view h1 + .hint { margin-top: 18px; }
+.door .go { margin-top: 14px; }
+
+/* tray of keycaps */
+.tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; padding: 18px 18px 26px; border-radius: 26px; background: var(--graphite); }
+.cap-btn { --c: #f5f2ea; --t: var(--ink); position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; aspect-ratio: 1; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--c); color: var(--t); text-align: left; font: inherit; cursor: pointer; box-shadow: inset 0 0 0 6px rgba(255,255,255,.18), inset 0 -10px 0 rgba(0,0,0,.14), 0 10px 0 #3a3a41; transition: transform .1s, box-shadow .1s; touch-action: manipulation; }
+.cap-btn strong { font-size: 18px; font-weight: 500; line-height: 1.15; letter-spacing: -.02em; }
+.cap-btn span { font: 11px var(--mono); text-transform: uppercase; opacity: .65; }
+.cap-btn[aria-pressed="true"], .cap-btn:active, .cap-btn.hit { transform: translateY(8px); box-shadow: inset 0 0 0 6px rgba(255,255,255,.18), inset 0 -3px 0 rgba(0,0,0,.14), 0 2px 0 #3a3a41; }
+.cap-btn[aria-pressed="true"] { outline: 3px solid var(--orange); outline-offset: 4px; }
+.tray :focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
+
+/* now playing */
+.deck { position: sticky; bottom: 12px; display: grid; grid-template-columns: minmax(0, 260px) 1fr auto; gap: 24px; align-items: center; padding: 18px 24px; border-radius: 22px; background: var(--paper); box-shadow: 0 12px 30px rgba(13,13,15,.12); }
+.deck b { display: block; font-size: 22px; font-weight: 500; letter-spacing: -.02em; }
+.deck canvas { width: 100%; height: 56px; }
+.deck .acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn { display: inline-block; padding: 12px 20px; border: 0; border-radius: 999px; background: #e8e6e1; color: var(--ink); font: 500 14px var(--sans); text-decoration: none; cursor: pointer; }
+.btn.solid { background: var(--ink); color: var(--paper); }
+
+/* type view */
+.switcher { display: flex; justify-content: center; align-items: center; gap: 14px; }
+.switcher strong { min-width: 14ch; text-align: center; font-size: 22px; font-weight: 500; }
+.switcher .btn { width: 44px; height: 44px; padding: 0; background: var(--paper); }
+#pad { flex: 1; min-height: 140px; width: 100%; max-width: 1100px; margin: 0 auto; border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); caret-color: var(--orange); text-align: center; font: 500 clamp(30px, 4.6vw, 64px)/1.2 var(--sans); letter-spacing: -.035em; }
+#pad::placeholder { color: rgba(13,13,15,.25); }
+.stats { display: flex; justify-content: center; align-items: center; gap: 28px; text-transform: uppercase; }
+.stats b { font: 500 20px var(--sans); }
+#type-kb { display: block; width: 100%; max-width: 1100px; max-height: 46svh; margin: 0 auto; overflow: visible; }
+#view-type .hk { cursor: pointer; touch-action: manipulation; }
+.group { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.group h2 { font-size: clamp(22px, 2.4vw, 30px); font-weight: 500; letter-spacing: -.03em; }
+.shelf.mouse .cap-btn { border-radius: 46% 46% 40% 40% / 34% 34% 30% 30%; aspect-ratio: 4 / 5; align-items: center; text-align: center; padding: 22px 16px; }
+.shelf.mouse .tray { grid-template-columns: repeat(auto-fill, minmax(150px, 180px)); }
+
+/* ---------- sound library: two columns of rows ---------- */
+body[data-view="sounds"] #view-sounds { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; column-gap: 20px; row-gap: 28px; align-content: start; }
+#view-sounds > * { grid-column: 1 / -1; width: 100%; max-width: 1120px; justify-self: center; }
+#view-sounds > .shelf { grid-column: 1; grid-row: 3; align-self: start; max-width: 550px; justify-self: end; }
+#view-sounds > .shelf.mouse { grid-column: 2; justify-self: start; }
+#view-sounds h1 { font-size: clamp(40px, 5vw, 68px); }
+#view-sounds .group { margin: 0; padding: 0 4px 14px; border-bottom: 2px solid var(--ink); }
+#view-sounds .tray, #view-sounds .shelf.mouse .tray { display: flex; flex-direction: column; gap: 0; padding: 0; background: none; border-radius: 0; }
+#view-sounds .cap-btn, #view-sounds .shelf.mouse .cap-btn { display: grid; grid-template-columns: 44px 1fr 20px; align-items: center; gap: 18px; aspect-ratio: auto; width: 100%; margin: 0; padding: 12px; border: 0; border-bottom: 1px solid rgba(13,13,15,.12); border-radius: 0; background: transparent; color: var(--ink); text-align: left; box-shadow: none; outline: none; transform: none; transition: background .15s; }
+#view-sounds .cap-btn:hover { background: rgba(255,255,255,.6); }
+#view-sounds .cap-btn[aria-pressed="true"] { background: var(--paper); border-radius: 14px; box-shadow: 0 8px 22px rgba(13,13,15,.1); }
+#view-sounds .cap-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 14px; }
+/* the number becomes a small keycap (or mouse) in the pack's colour */
+#view-sounds .cap-btn span:first-child { display: grid; place-items: center; width: 44px; height: 42px; border-radius: 10px; background: var(--c); color: var(--t); opacity: 1; box-shadow: inset 0 0 0 1px rgba(13,13,15,.1), 0 4px 0 rgba(13,13,15,.22); transition: transform .08s, box-shadow .08s; }
+#view-sounds .shelf.mouse .cap-btn span:first-child { width: 36px; height: 46px; margin-left: 4px; border-radius: 18px 18px 16px 16px; }
+#view-sounds .cap-btn:active span:first-child, #view-sounds .cap-btn.hit span:first-child { transform: translateY(4px); box-shadow: inset 0 0 0 1px rgba(13,13,15,.1), 0 0 0 rgba(13,13,15,.22); }
+#view-sounds .cap-btn strong { font-size: 18px; }
+#view-sounds .cap-btn span:last-child { display: none; }
+#view-sounds .cap-btn::after { content: ""; justify-self: center; width: 0; height: 0; border-left: 10px solid var(--ink); border-block: 6px solid transparent; opacity: .25; }
+#view-sounds .cap-btn[aria-pressed="true"]::after { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--orange); opacity: 1; }
+@media (max-width: 720px) {
+  body[data-view="sounds"] #view-sounds { display: flex; }
+  #view-sounds > .shelf, #view-sounds > .shelf.mouse { align-self: stretch; max-width: none; }
+}
+#type-mouse, #clickpad, .mstats, body.mousemode #type-kb, body.mousemode #pad, body.mousemode .kstats { display: none; }
+body.mousemode .mstats { display: flex; }
+body.mousemode #clickpad { display: block; text-align: center; font-size: clamp(30px, 4.6vw, 64px); font-weight: 500; letter-spacing: -.035em; color: rgba(13,13,15,.3); user-select: none; -webkit-user-select: none; }
+body.mousemode #type-mouse { display: block; flex: 1; width: 100%; min-height: 320px; max-height: 58svh; margin: 0 auto; overflow: visible; user-select: none; -webkit-user-select: none; }
+body.mousemode #view-type { -webkit-user-select: none; user-select: none; }
+#type-mouse .mk { cursor: pointer; touch-action: manipulation; }
+#type-mouse .cap { transition: transform .1s; }
+#type-mouse .face { transition: fill .2s; }
+#type-mouse .down .cap { transform: translateY(6px); transition-duration: .03s; }
+#type-mouse .down .face { fill: #ff5a1f; transition-duration: 0s; }
+.status-line { text-align: center; color: var(--muted); }
 @media (max-width: 860px) {
-  .try { margin-top: 72px; }
-  .k { height: 8cqw; }
-  .krow.fn .k { height: 6cqw; }
+  .doors { grid-template-columns: 1fr; margin-top: 72px; }
+  .door { min-height: 240px; padding: 24px; }
+  .view { margin: 8px; }
+  .tray { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .deck { grid-template-columns: 1fr; gap: 8px; padding: 14px 16px; bottom: 8px; }
+  .deck canvas, .deck .hint:first-child { display: none; }
+  .deck b { font-size: 16px; }
+  .deck .btn { padding: 9px 14px; }
 }
 
-.soundpacks { margin: 100px auto 0; padding: 34px; border-radius: 22px; background: #f3f3f5; }
-.soundpacks h2 { max-width: 17ch; font-size: clamp(28px, 4vw, 46px); font-weight: 500; letter-spacing: -.035em; line-height: 1.08; }
-.pack-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 24px; }
-.pack-download { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-width: 0; padding: 16px 18px; border-radius: 14px; background: var(--paper); text-decoration: none; }
-.pack-download strong { font-size: 16px; font-weight: 500; }
-.pack-download span { color: var(--muted); font-family: var(--mono); font-size: 11px; text-transform: uppercase; }
-.pack-download:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .favorite { margin-top: 64px; }
 .favorite-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 22px; padding: clamp(24px, 4vw, 40px); min-height: 360px; display: grid; grid-template-columns: 1fr minmax(0, 340px); gap: 32px; align-items: end;
   background:
@@ -257,8 +307,6 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
   .metric { min-height: 0; }
   .item { grid-template-columns: 1fr; gap: 14px; }
   .item .go { flex-direction: row; align-items: center; flex-wrap: wrap; }
-  .soundpacks { margin-top: 72px; padding: 24px; }
-  .pack-list { grid-template-columns: 1fr; }
   .favorite { margin-top: 48px; }
   .favorite-card { grid-template-columns: 1fr; min-height: 0; }
   .maker { grid-template-columns: 1fr; justify-items: start; gap: 20px; margin-top: 48px; padding: 24px; }
@@ -268,6 +316,12 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
   .cta { grid-template-columns: 1fr; margin: 90px 8px 8px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } .eqbar { animation: none !important; } }
+
+/* ---------- sound library: each list scrolls inside its own box ---------- */
+#view-sounds #tray-key, #view-sounds #tray-mouse { position: relative; max-height: clamp(260px, calc(100svh - 500px), 640px); margin-top: 12px; padding: 6px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid rgba(13,13,15,.12); border-radius: 18px; background: rgba(255,255,255,.35); scrollbar-width: thin; scrollbar-color: rgba(13,13,15,.3) transparent; }
+#view-sounds .tray .cap-btn { flex: none; }
+#view-sounds .tray .cap-btn:last-child { border-bottom: 0; }
+#view-sounds .note { font-size: 11px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -284,7 +338,8 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
     <a class="brand" href="#" aria-label="Clickity home"><img class="brand-icon" src="assets/clickity-icon.ico" alt="">Clickity</a>
     <nav class="nav mono" aria-label="Primary">
       <a href="#download">Download</a>
-      <a href="#soundpacks">Sound library</a>
+      <a href="#/sounds">Sound library</a>
+      <a href="#/type">Type test</a>
       <a href="https://github.com/frypan05/clickity">GitHub</a>
     </nav>
   </div>
@@ -495,53 +550,15 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
     </article>
   </section>
 
-  <section class="wrap try" id="try" aria-labelledby="try-title">
-    <div class="try-head">
-      <div>
-        <p class="list-title">Try it here</p>
-        <h2 id="try-title">Type something. <mark>Hear it.</mark></h2>
-      </div>
-      <p>Use your own keyboard, or click and tap the keys below.</p>
-    </div>
-    <div class="board-card">
-      <div class="board-bar">
-        <input class="board-input" id="board-input" type="text" placeholder="Start typing…" aria-label="Typing test" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-        <label class="pack-select">Sound pack
-          <select id="board-pack" aria-label="Choose a sound pack">
-            <option value="r2-d31a9c3e.zip">Orange Deluxe</option>
-            <option value="assets/Apex-Pro-TKL-Blue.zip">Apex Pro TKL</option>
-            <option value="assets/HyperX-Alloy-CherryMXBlue.zip">HyperX Alloy Cherry MX Blue</option>
-            <option value="assets/LogitechGPro-TKL.zip">Logitech G Pro TKL</option>
-            <option value="assets/Creamy-Thock.zip">Creamy Thock</option>
-            <option value="assets/G-PRO-Mouse.zip">G-PRO Mouse Click</option>
-            <option value="assets/soft-click.zip">Soft Click (Mouse)</option>
-          </select>
-        </label>
-        <label class="volume mono">Volume <input id="board-volume" type="range" min="0" max="100" value="80"></label>
-      </div>
-      <div class="board"><div class="keys" id="keys" role="group" aria-label="On-screen keyboard"></div></div>
-      <div class="board-foot mono">
-        <span id="board-status" role="status">Sound pack: Orange deluxe</span>
-        <!--<span>Stays in your browser. Nothing is saved or sent.</span>-->
-      </div>
-    </div>
-  </section>
-
-  <section class="wrap soundpacks" id="soundpacks" aria-labelledby="soundpacks-title">
-    <div>
-      <p class="list-title">Import this .zip folder into Clickity when prompted.</p>
-      <h2 id="soundpacks-title">Choose a soundpack.</h2>
-      <div class="pack-list">
-        <a class="pack-download" href="assets/Apex-Pro-TKL-Blue.zip" download><strong>Apex Pro TKL</strong><span>Keyboard pack ↓</span></a>
-        <a class="pack-download" href="assets/HyperX-Alloy-CherryMXBlue.zip" download><strong>HyperX Alloy Cherry MX Blue</strong><span>Keyboard pack ↓</span></a>
-        <a class="pack-download" href="assets/LogitechGPro-TKL.zip" download><strong>Logitech G Pro TKL</strong><span>Keyboard pack ↓</span></a>
-        <a class="pack-download" href="assets/Creamy-Thock.zip" download><strong>Creamy Thock</strong><span>Keyboard pack ↓</span></a>
-        <a class="pack-download" href="assets/G-PRO-Mouse.zip" download><strong>G-PRO Mouse Click</strong><span>Mouse pack ↓</span></a>
-        <a class="pack-download" href="assets/soft-click.zip" download><strong>Soft Click</strong><span>Mouse pack ↓</span></a>
-        <a class="pack-download" href="assets/Lubed%20Pro.zip" download><strong>Lubed Pro</strong><span>Keyboard pack ↓</span></a>
-        <a class="pack-download" href="assets/Thoc-75.zip" download><strong>Thoc 75</strong><span>Keyboard pack ↓</span></a>
-      </div>
-    </div>
+  <section class="wrap doors" aria-label="Try the sounds">
+    <a class="door dark" href="#/sounds">
+      <div class="caps" aria-hidden="true"><i style="--c:#ff5a1f">1</i><i>2</i><i style="--c:#8fbfff">3</i><i style="--c:#ffc247">4</i></div>
+      <div><h2>The sound library.</h2><p class="go"><span><span data-count></span> packs. Press one to hear it.</span><span aria-hidden="true">&rarr;</span></p></div>
+    </a>
+    <a class="door" href="#/type">
+      <div class="caps" aria-hidden="true"><i>T</i><i>Y</i><i>P</i><i style="--c:#ff5a1f">E</i></div>
+      <div><h2>Type something.</h2><p class="go"><span>Your keyboard, any sound.</span><span aria-hidden="true">&rarr;</span></p></div>
+    </a>
   </section>
 
   <section class="wrap favorite" aria-labelledby="favorite-title">
@@ -579,6 +596,52 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
     </div>
   </section>
 </main>
+
+<section class="view" id="view-sounds" aria-labelledby="sounds-title">
+  <div class="vbar">
+    <a class="brand" href="#" aria-label="Clickity home"><img class="brand-icon" src="assets/clickity-icon.ico" alt="">Clickity</a>
+    <nav class="tabs mono" aria-label="Views"><a href="#">Home</a><a href="#/sounds" aria-current="page">Sounds</a><a href="#/type">Type</a></nav>
+    <label class="vol mono">Volume <input class="volume" type="range" min="0" max="100" value="80"></label>
+  </div>
+  <div>
+    <h1 id="sounds-title">Pick your sound.</h1>
+    <p class="hint mono">Click a cap to hear it &middot; type or click to test it &middot; arrow keys switch packs</p>
+  </div>
+  <div class="shelf">
+    <div class="group"><h2>Keyboard packs</h2><span class="hint mono" data-n="key"></span></div>
+    <div class="tray" id="tray-key" role="group" aria-label="Keyboard packs"></div>
+  </div>
+  <div class="shelf mouse">
+    <div class="group"><h2>Mouse packs</h2><span class="hint mono" data-n="mouse"></span></div>
+    <div class="tray" id="tray-mouse" role="group" aria-label="Mouse packs"></div>
+  </div>
+  <div class="deck">
+    <div><span class="hint mono">Loaded</span><b data-name></b><span class="hint mono" data-status role="status"></span></div>
+    <canvas id="scope" width="900" height="112" aria-hidden="true"></canvas>
+    <div class="acts"><a class="btn" data-download download>Download .zip</a><a class="btn solid" href="#/type" data-try>Type with it &rarr;</a></div>
+  </div>
+  <p class="note">* The soundpacks are delivered by the community on the internet.</p>
+</section>
+
+<section class="view" id="view-type" aria-label="Typing test">
+  <div class="vbar">
+    <a class="brand" href="#" aria-label="Clickity home"><img class="brand-icon" src="assets/clickity-icon.ico" alt="">Clickity</a>
+    <nav class="tabs mono" aria-label="Views"><a href="#">Home</a><a href="#/sounds">Sounds</a><a href="#/type" aria-current="page">Type</a></nav>
+    <label class="vol mono">Volume <input class="volume" type="range" min="0" max="100" value="80"></label>
+  </div>
+  <div class="switcher">
+    <button class="btn" type="button" data-step="-1" aria-label="Previous sound pack">&uarr;</button>
+    <strong data-name></strong>
+    <button class="btn" type="button" data-step="1" aria-label="Next sound pack">&darr;</button>
+  </div>
+  <textarea id="pad" placeholder="Start typing." aria-label="Typing test" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+  <p id="clickpad" role="status">Click anywhere.</p>
+  <div class="stats kstats mono"><span><b id="wpm">0</b> wpm</span><span><b id="count">0</b> keys</span><button class="btn" type="button" id="clear">Clear</button></div>
+  <div class="stats mstats mono"><span><b id="clicks">0</b> clicks</span><span><b id="cps">0</b> per second</span><button class="btn" type="button" id="clear-clicks">Clear</button></div>
+  <svg id="type-kb" role="img" aria-label="On-screen keyboard"></svg>
+  <svg id="type-mouse" role="img" aria-label="On-screen mouse: left button, wheel and right button"></svg>
+  <p class="status-line mono" data-status role="status"></p>
+</section>
 
 <footer>
   <span class="brand footer-brand"><img class="brand-icon" src="assets/clickity-icon.ico" alt="">Clickity</span>
@@ -656,44 +719,35 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
 })();
 </script>
 <script>
-// Typing playground: plays the selected sound pack directly from its .zip.
+// SOUND PACKS: add one line per pack. The library, the type view and the counts follow this list.
+// kind: "key" or "mouse". color / text style the keycap (optional).
+window.CLICKITY_PACKS = [
+  { name: "Orange Deluxe", file: "r2-d31a9c3e.zip", kind: "key", color: "#ff5a1f" },
+  { name: "Apex Pro TKL", file: "assets/Apex-Pro-TKL-Blue.zip", kind: "key", color: "#8fbfff" },
+  { name: "HyperX Alloy Cherry MX Blue", file: "assets/HyperX-Alloy-CherryMXBlue.zip", kind: "key" },
+  { name: "Logitech G Pro TKL", file: "assets/LogitechGPro-TKL.zip", kind: "key", color: "#2f2f35", text: "#f5f2ea" },
+  { name: "Creamy Thock", file: "assets/Creamy-Thock.zip", kind: "key", color: "#ffe3b0" },
+  { name: "Lubed Pro", file: "assets/Lubed%20Pro.zip", kind: "key", color: "#c9b8ff" },
+  { name: "Thoc 75", file: "assets/Thoc-75.zip", kind: "key", color: "#ff9fb0" },
+  { name: "Macbook", file: "assets/Macbook.zip", kind: "key", color: "#dcdcE0" },
+  { name: "Flowstate", file: "assets/Flowstate.zip", kind: "key", color: "#b5c9a4" },
+  { name: "Electron", file: "assets/Electron.zip", kind: "key", color: "#ffb0c8" },
+  { name: "Gateron Brown", file: "assets/Gateron%20Brown.zip", kind: "key", color: "#cfa07a" },
+  { name: "Asus-Zenbook A-14", file: "assets/Asus-Zenbook%20A-14.zip", kind: "key", color: "#9fd6cf" },
+  { name: "G-PRO Mouse Click", file: "assets/G-PRO-Mouse.zip", kind: "mouse" },
+  { name: "Soft Click", file: "assets/soft-click.zip", kind: "mouse", color: "#ffc247" },
+  { name: "Subtle", file: "assets/Subtle.zip", kind: "mouse", color: "#bcd3e8" },
+  { name: "Razer-Extreme", file: "assets/Razer-Extreme.zip", kind: "mouse", color: "#8fe3a0" },
+  { name: "VXI-R1", file: "assets/VXI-R1.zip", kind: "mouse", color: "#ffa5ab" }
+];
+</script>
+<script>
+// Sound engine, views and controls.
 (function () {
-  var packSelect = document.getElementById("board-pack");
-  var keysEl = document.getElementById("keys"), input = document.getElementById("board-input");
-  var volume = document.getElementById("board-volume"), status = document.getElementById("board-status");
-  var section = document.getElementById("try");
-  var mac = /Mac/i.test(navigator.userAgent);
-
-  // Each key is "code:label:width"; the width defaults to 1.
-  var rows = [
-    "Escape:esc:1.5 F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 Delete:del:1.5",
-    "Backquote:` Digit1:1 Digit2:2 Digit3:3 Digit4:4 Digit5:5 Digit6:6 Digit7:7 Digit8:8 Digit9:9 Digit0:0 Minus:- Equal:= Backspace:back:2",
-    "Tab:tab:1.5 KeyQ KeyW KeyE KeyR KeyT KeyY KeyU KeyI KeyO KeyP BracketLeft:[ BracketRight:] Backslash:\\:1.5",
-    "CapsLock:caps:1.75 KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL Semicolon:; Quote:' Enter:enter:2.25",
-    "ShiftLeft:shift:2.25 KeyZ KeyX KeyC KeyV KeyB KeyN KeyM Comma:, Period:. Slash:/ ShiftRight:shift:1.75 ArrowUp:↑ End:end",
-    "ControlLeft:ctrl:1.25 MetaLeft:" + (mac ? "cmd" : "win") + ":1.25 AltLeft:alt:1.25 Space::6.25 AltRight:alt ControlRight:ctrl:1 ArrowLeft:← ArrowDown:↓ ArrowRight:→"
-  ];
-  var buttons = {};
-  rows.forEach(function (row, i) {
-    var el = document.createElement("div");
-    el.className = i ? "krow" : "krow fn";
-    row.split(" ").forEach(function (spec) {
-      // Split on the first colon, and on the last only when a width follows.
-      var m = /^([^:]+)(?::(.*?))?(?::([\d.]+))?$/.exec(spec), code = m[1];
-      var label = m[2] !== undefined ? m[2] : code.replace(/^Key/, "");
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "k"; b.tabIndex = -1;
-      b.textContent = label;
-      b.setAttribute("aria-label", code === "Space" ? "Space" : label);
-      b.dataset.code = code;
-      if (m[3]) b.style.setProperty("--w", m[3]);
-      buttons[code] = b;
-      el.appendChild(b);
-    });
-    keysEl.appendChild(el);
-  });
-  buttons.Escape.tabIndex = 0;
-
+  // Keyboard packs first, then mouse packs, each in the order listed.
+  var PACKS = window.CLICKITY_PACKS.slice().sort(function (a, b) { return (a.kind === "mouse") - (b.kind === "mouse"); }), current = 0;
+  function $(id) { return document.getElementById(id); }
+  function all(q) { return Array.prototype.slice.call(document.querySelectorAll(q)); }
   // Minimal zip reader: returns { fileName: Uint8Array promise }.
   function unzip(buf) {
     var v = new DataView(buf), end = buf.byteLength - 22;
@@ -717,138 +771,243 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
     };
   }
 
-  var ctx, gain, buffers, sharedFile, defs, loading, loadingPack, loadedPack, loadId = 0;
-  function load() {
-    var pack = packSelect.value;
-    if (buffers && loadedPack === pack) return Promise.resolve();
-    if (loading && loadingPack === pack) return loading;
-    var requestId = ++loadId;
-    var AC = window.AudioContext || window.webkitAudioContext;
+
+  var ctx, gain, analyser, cache = {}, volume = .8;
+  function audio() {
     if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
       ctx = new AC();
-      gain = ctx.createGain();
-      gain.gain.value = volume.value / 100;
-      gain.connect(ctx.destination);
+      gain = ctx.createGain(); gain.gain.value = volume;
+      analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
+      gain.connect(analyser); analyser.connect(ctx.destination);
     }
-    loadingPack = pack;
-    status.textContent = "Loading sound pack…";
-    loading = fetch(pack).then(function (r) {
-      if (!r.ok) throw new Error("Could not fetch " + pack + ": " + r.status);
+    if (ctx.state === "suspended") ctx.resume();
+  }
+  function status(text) { all("[data-status]").forEach(function (n) { n.textContent = text; }); }
+
+  function load(i) {
+    var p = PACKS[i];
+    audio();
+    if (cache[i]) return cache[i].promise;
+    var entry = cache[i] = {};
+    if (i === current) status("Loading…");
+    entry.promise = fetch(p.file).then(function (r) {
+      if (!r.ok) throw new Error("Could not fetch " + p.file + ": " + r.status);
       return r.arrayBuffer();
     }).then(function (buf) {
       var read = unzip(buf);
       return read("config.json").then(function (json) {
         var cfg = JSON.parse(new TextDecoder().decode(json));
-        // Keyboard packs share one concatenated file; mouse packs like
-        // G-PRO give each button its own file. Decode every unique file.
-        sharedFile = cfg.audio_file ? cfg.audio_file.split("/").pop() : null;
-        var files = sharedFile ? [sharedFile] : [];
+        var shared = cfg.audio_file ? cfg.audio_file.split("/").pop() : null;
+        var files = shared ? [shared] : [];
         Object.keys(cfg.definitions || {}).forEach(function (k) {
           var f = cfg.definitions[k].audio_file;
           if (f) files.push(f.split("/").pop());
         });
-        files = files.filter(function (f, i) { return files.indexOf(f) === i; });
+        files = files.filter(function (f, n) { return files.indexOf(f) === n; });
+        var buffers = {};
         return Promise.all(files.map(function (f) {
           return read(f).then(function (bytes) {
-            return new Promise(function (ok, fail) { ctx.decodeAudioData(bytes, ok, fail); })
-              .then(function (decoded) { return [f, decoded]; });
-          });
-        })).then(function (decodedFiles) {
-          if (requestId !== loadId) return;
-          buffers = {};
-          decodedFiles.forEach(function (p) { buffers[p[0]] = p[1]; });
-          defs = cfg.definitions;
-          loadedPack = pack;
-          status.textContent = "Sound pack: " + cfg.name;
+            return new Promise(function (ok, fail) { ctx.decodeAudioData(bytes, ok, fail); });
+          }).then(function (decoded) { buffers[f] = decoded; });
+        })).then(function () {
+          entry.data = { buffers: buffers, defs: cfg.definitions, shared: shared };
+          if (i === current) status("Ready");
         });
       });
     }).catch(function (error) {
-      if (requestId !== loadId) return;
-      loading = null;
-      loadingPack = null;
-      status.textContent = location.protocol === "file:" ? "Sound needs a web server, not a file opened from disk" : "Sound pack could not load. Choose another pack or retry";
+      delete cache[i];
+      if (i === current) status(location.protocol === "file:" ? "Sound needs a web server" : "This pack could not load");
       console.error(error);
-    }).then(function () {
-      if (requestId === loadId) {
-        loading = null;
-        loadingPack = null;
-      }
     });
-    return loading;
+    return entry.promise;
   }
 
   function play(code, released) {
-    if (ctx && ctx.state === "suspended") ctx.resume();
-    if (!buffers) {
-      if (released) return;
+    audio();
+    var i = current, data = cache[i] && cache[i].data;
+    if (!data) {
       var asked = Date.now();
-      load().then(function () { if (buffers && Date.now() - asked < 600) play(code, false); });
+      if (!released) load(i).then(function () { if (i === current && cache[i] && cache[i].data && Date.now() - asked < 600) play(code, false); });
       return;
     }
-    var def = defs[code] || (released ? null : defs.KeyA); // same fallback as the app
+    // Mouse packs have no keys, so a key press plays their left click.
+    if (PACKS[i].kind === "mouse" && !/^Mouse/.test(code)) code = "MouseLeft";
+    var def = data.defs[code] || (released || /^Mouse/.test(code) ? null : data.defs.KeyA);
     var t = def && def.timing[released ? 1 : 0];
     if (!t) return;
-    var file = (def.audio_file || sharedFile || "").split("/").pop();
-    if (!buffers[file]) return;
+    var buffer = data.buffers[(def.audio_file || data.shared || "").split("/").pop()];
+    if (!buffer) return;
     var src = ctx.createBufferSource();
-    src.buffer = buffers[file];
+    src.buffer = buffer;
     src.connect(gain);
     src.start(0, t[0] / 1000, (t[1] - t[0]) / 1000);
-  }
-
-  // Mouse click sounds: only when the loaded pack defines the button, so
-  // keyboard packs stay silent on clicks (same rule as the app).
-  function playMouse(code, released) {
-    if (!buffers) { load(); return; }
-    if (!defs || !defs[code]) return;
-    play(code, released);
+    wake();
   }
 
   var held = {};
+  function send(code, down) { document.dispatchEvent(new CustomEvent("clickity:key", { detail: { code: code, down: down } })); }
   function press(code) {
     if (held[code]) return;
     held[code] = true;
-    if (buttons[code]) buttons[code].classList.add("down");
-    document.dispatchEvent(new CustomEvent("clickity:key", { detail: { code: code, down: true } }));
-    play(code, false);
+    send(code, true); play(code, false);
+    var cap = view() === "sounds" && caps[current];
+    if (cap) cap.classList.add("hit");
   }
   function release(code) {
     if (!held[code]) return;
     delete held[code];
-    if (buttons[code]) buttons[code].classList.remove("down");
-    document.dispatchEvent(new CustomEvent("clickity:key", { detail: { code: code, down: false } }));
-    play(code, true);
+    send(code, false); play(code, true);
+    if (caps[current]) caps[current].classList.remove("hit");
   }
-  function releaseAll() { Object.keys(held).forEach(release); }
-
   window.clickityKeys = { press: press, release: release };
-  var hero = document.querySelector(".hero"), heroVisible = true;
-  var visible = false;
-  if (window.IntersectionObserver) {
-    new IntersectionObserver(function (e) { heroVisible = e[0].intersectionRatio >= .35; }, { threshold: [0, .35] }).observe(hero);
-    new IntersectionObserver(function (e) { visible = e[0].intersectionRatio >= .35; }, { threshold: [0, .35] }).observe(section);
-  }
 
-  // Physical keyboard: while typing in the section, or while it is on screen and nothing else has focus.
-  document.addEventListener("keydown", function (e) {
-    var inside = section.contains(e.target), idle = e.target === document.body;
-    if (!e.code || !(inside || (idle && (visible || heroVisible)))) return;
-    if (idle && (e.ctrlKey || e.metaKey)) return;
-    if (e.target === volume && /^(Arrow|Page|Home|End)/.test(e.code)) return;
-    var onKey = e.target.classList.contains("k");
-    if ((idle && e.code === "Space") || (onKey && (e.code === "Space" || e.code === "Enter"))) e.preventDefault();
-    if (!e.repeat) press(e.code);
+  // ---- library
+  var numbers = { key: 0, mouse: 0 };
+  var caps = PACKS.map(function (p, i) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "cap-btn";
+    if (p.color) b.style.setProperty("--c", p.color);
+    if (p.text) b.style.setProperty("--t", p.text);
+    var no = document.createElement("span"), name = document.createElement("strong"), kind = document.createElement("span");
+    var group = p.kind === "mouse" ? "mouse" : "key", n = ++numbers[group];
+    no.textContent = (n < 10 ? "0" : "") + n; name.textContent = p.name; kind.textContent = p.kind === "mouse" ? "Mouse" : "Keyboard";
+    b.append(no, name, kind);
+    b.addEventListener("click", function () { select(i); audition(); });
+    $("tray-" + group).appendChild(b);
+    return b;
   });
-  document.addEventListener("keyup", function (e) { release(e.code); });
-  window.addEventListener("blur", releaseAll);
+  all("[data-n]").forEach(function (el) { el.textContent = numbers[el.dataset.n] + " packs"; });
+  all("[data-count]").forEach(function (n) { n.textContent = PACKS.length; });
 
-  // Mouse and touch.
-  keysEl.addEventListener("pointerdown", function (e) {
-    var b = e.target.closest(".k");
-    if (!b || e.button !== 0) return;
-    e.preventDefault();
-    var code = b.dataset.code;
+  function select(i) {
+    current = (i + PACKS.length) % PACKS.length;
+    var p = PACKS[current];
+    caps.forEach(function (b, n) { b.classList.remove("hit"); b.setAttribute("aria-pressed", n === current); });
+    all("[data-name]").forEach(function (n) { n.textContent = p.name; });
+    all("[data-download]").forEach(function (a) { a.href = p.file; });
+    status(cache[current] && cache[current].data ? "Ready" : "");
+    // keep the selected pack visible inside its scrolling list
+    var row = caps[current], list = row.parentNode;
+    if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop - 6;
+    else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight + 6;
+    var mouse = p.kind === "mouse";
+    document.body.classList.toggle("mousemode", mouse);
+    all("[data-try]").forEach(function (a) { a.innerHTML = (mouse ? "Click" : "Type") + " with it &rarr;"; });
+    if (mouse) $("pad").blur();
+  }
+  var demo = [];
+  function stopDemo() { demo.forEach(clearTimeout); demo = []; }
+  function audition() {
+    stopDemo();
+    var i = current;
+    load(i).then(function () {
+      if (i !== current) return;
+      stopDemo();
+      var codes = PACKS[i].kind === "mouse" ? ["MouseLeft", "MouseLeft", "MouseRight"] : ["KeyC", "KeyL", "KeyI", "KeyC", "KeyK", "Space"];
+      codes.forEach(function (code, n) {
+        demo.push(setTimeout(function () { play(code, false); }, n * 150));
+        demo.push(setTimeout(function () { play(code, true); }, n * 150 + 90));
+      });
+    });
+  }
+  all("[data-step]").forEach(function (b) {
+    b.addEventListener("click", function () { select(current + Number(b.dataset.step)); audition(); });
+  });
+
+  // Live waveform of whatever is playing.
+  var scope = $("scope"), pen = scope.getContext("2d"), frame = 0, until = 0;
+  function draw() {
+    var w = scope.width, h = scope.height, data = new Uint8Array(analyser ? analyser.fftSize : 2).fill(128);
+    if (analyser) analyser.getByteTimeDomainData(data);
+    pen.clearRect(0, 0, w, h);
+    for (var x = 0; x < w; x += 10) {
+      var from = Math.floor(x / w * data.length), to = Math.floor((x + 10) / w * data.length), peak = 0;
+      for (var j = from; j < to; j++) peak = Math.max(peak, Math.abs(data[j] - 128) / 128);
+      var bar = Math.max(4, Math.min(h, peak * h * 1.8));
+      pen.fillStyle = peak > .02 ? "#ff5a1f" : "#c9c7c2";
+      pen.fillRect(x, (h - bar) / 2, 5, bar);
+    }
+  }
+  function tick() { draw(); frame = Date.now() < until ? requestAnimationFrame(tick) : 0; }
+  function wake() { until = Date.now() + 500; if (!frame) frame = requestAnimationFrame(tick); }
+  draw();
+
+  // ---- type view
+  var pad = $("pad"), count = 0, began = 0;
+  function score() {
+    $("count").textContent = count;
+    var minutes = began ? Math.max(Date.now() - began, 3000) / 60000 : 1;
+    $("wpm").textContent = Math.round(pad.value.length / 5 / minutes);
+  }
+  pad.addEventListener("input", function () { if (!began) began = Date.now(); count++; score(); });
+  $("clear").addEventListener("click", function () { pad.value = ""; count = began = 0; score(); pad.focus(); });
+
+  all(".volume").forEach(function (input) {
+    input.addEventListener("input", function () {
+      volume = input.value / 100;
+      if (gain) gain.gain.value = volume;
+      all(".volume").forEach(function (other) { other.value = input.value; });
+    });
+  });
+
+  // ---- physical keyboard
+  var heroVisible = true;
+  if (window.IntersectionObserver) new IntersectionObserver(function (e) { heroVisible = e[0].intersectionRatio >= .35; }, { threshold: [0, .35] }).observe(document.querySelector(".hero"));
+  document.addEventListener("keydown", function (e) {
+    var v = view(), t = e.target;
+    if (!e.code || e.ctrlKey || e.metaKey) return;
+    if (v === "home" && (!heroVisible || t !== document.body)) return;
+    if (t.type === "range" && /^(Arrow|Page|Home|End)/.test(e.code)) return;
+    var activates = (e.code === "Space" || e.code === "Enter") && /^(BUTTON|A)$/.test(t.tagName);
+    if (activates) return;
+    var step = /^Arrow(Up|Down)$/.test(e.code) || (v === "sounds" && /^Arrow(Left|Right)$/.test(e.code));
+    if (v !== "home" && step) {
+      e.preventDefault(); stopDemo();
+      select(current + (/Up|Left/.test(e.code) ? -1 : 1));
+    } else if (e.code === "Space" && t === document.body) e.preventDefault();
+    var code = e.code;
+    if (v === "type" && PACKS[current].kind === "mouse") {
+      if (code !== "Space" && code !== "Enter") return;
+      e.preventDefault(); code = "MouseLeft";
+      if (!e.repeat) counted();
+    }
+    if (!e.repeat) { stopDemo(); press(code); }
+  });
+  document.addEventListener("keyup", function (e) {
+    release(e.code);
+    if (e.code === "Space" || e.code === "Enter") release("MouseLeft");
+  });
+  window.addEventListener("blur", function () { Object.keys(held).forEach(release); });
+
+  // Phone keyboards often report no key code, so work it out from the text.
+  var noCode = false;
+  pad.addEventListener("keydown", function (e) { noCode = !e.code; });
+  pad.addEventListener("input", function (e) {
+    if (!noCode) return;
+    var c = (e.data || "").slice(-1);
+    var code = /^delete/.test(e.inputType) ? "Backspace" : c === " " ? "Space" : /[a-z]/i.test(c) ? "Key" + c.toUpperCase() : /\d/.test(c) ? "Digit" + c : "KeyA";
     press(code);
+    setTimeout(function () { release(code); }, 90);
+  });
+
+  // Mouse packs: click the drawn mouse, or anywhere that is not a control.
+  var clicks = [], total = 0;
+  function rate() {
+    var now = Date.now();
+    clicks = clicks.filter(function (t) { return now - t < 1000; });
+    $("clicks").textContent = total; $("cps").textContent = clicks.length;
+    if (clicks.length) setTimeout(rate, 250);
+  }
+  function counted() { total++; clicks.push(Date.now()); rate(); }
+  $("clear-clicks").addEventListener("click", function () { total = 0; clicks = []; rate(); });
+  document.addEventListener("pointerdown", function (e) {
+    if (view() === "home" || PACKS[current].kind !== "mouse" || e.target.closest("a, button, input, textarea, label")) return;
+    var part = e.target.closest(".mk");
+    var code = part && e.button === 0 ? part.getAttribute("data-code") : e.button === 2 ? "MouseRight" : e.button === 1 ? "MouseMiddle" : "MouseLeft";
+    if (e.button !== 0 || part) e.preventDefault();
+    stopDemo(); press(code);
+    if (view() === "type") counted();
     function up() {
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
@@ -857,137 +1016,31 @@ footer { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wr
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
   });
+  $("view-type").addEventListener("contextmenu", function (e) { if (PACKS[current].kind === "mouse") e.preventDefault(); });
 
-  // Mouse clicks anywhere in the playground play the pack's click sounds.
-  section.addEventListener("pointerdown", function (e) {
-    if (e.target.closest(".k")) return; // on-screen keys handle themselves
-    var code = e.button === 2 ? "MouseRight" : e.button === 1 ? "MouseMiddle" : "MouseLeft";
-    if (e.button !== 0) e.preventDefault(); // no context menu / autoscroll here
-    playMouse(code, false);
-    function up() {
-      window.removeEventListener("pointerup", up);
-      playMouse(code, true);
+  var dot = $("clickity-dot");
+  dot.addEventListener("click", function () { play("Space", false); });
+
+  // ---- routing: #/sounds and #/type are views, everything else is the home page
+  function view() { return document.body.getAttribute("data-view") || "home"; }
+  var titles = { home: document.title, sounds: "Sound library | Clickity", type: "Type test | Clickity" };
+  function route() {
+    var hash = location.hash;
+    var name = /^#(\/sounds|soundpacks)$/.test(hash) ? "sounds" : /^#(\/type|try)$/.test(hash) ? "type" : "home";
+    var changed = name !== view();
+    stopDemo(); Object.keys(held).forEach(release);
+    document.body.setAttribute("data-view", name);
+    document.title = titles[name];
+    if (changed) {
+      var target = name === "home" && hash.length > 1 && $(hash.slice(1));
+      if (target) target.scrollIntoView({ behavior: "instant" });
+      else window.scrollTo({ top: 0, behavior: "instant" });
     }
-    window.addEventListener("pointerup", up);
-  });
-  section.addEventListener("contextmenu", function (e) {
-    if (!e.target.closest(".k")) e.preventDefault();
-  });
-
-  // Phone keyboards often report no key code, so work it out from the text.
-  var noCode = false;
-  input.addEventListener("keydown", function (e) { noCode = !e.code; });
-  input.addEventListener("input", function (e) {
-    if (!noCode) return;
-    var c = (e.data || "").slice(-1);
-    var code = /^delete/.test(e.inputType) ? "Backspace" : c === " " ? "Space" : /[a-z]/i.test(c) ? "Key" + c.toUpperCase() : /\d/.test(c) ? "Digit" + c : "KeyA";
-    press(code);
-    setTimeout(function () { release(code); }, 90);
-  });
-
-  volume.addEventListener("input", function () { if (gain) gain.gain.value = volume.value / 100; });
-  input.addEventListener("focus", load);
-  packSelect.addEventListener("change", function () {
-    loadId++;
-    loading = null;
-    loadingPack = null;
-    loadedPack = null;
-    buffers = null;
-    defs = null;
-    load();
-  });
-
-  var dot = document.getElementById("clickity-dot");
-  function playDotSound() {
-    var pending = buffers ? Promise.resolve() : load();
-    if (ctx && ctx.state === "suspended") ctx.resume();
-    pending.then(function () { if (buffers) play("Space", false); });
+    if (name === "type" && PACKS[current].kind !== "mouse" && window.matchMedia("(pointer: fine)").matches) pad.focus({ preventScroll: true });
   }
-  dot.addEventListener("pointerdown", function (event) {
-    if (event.button === 0) playDotSound();
-  });
-  dot.addEventListener("click", function (event) {
-    dot.focus();
-    if (event.detail === 0) playDotSound();
-  });
-  dot.addEventListener("keydown", function (event) {
-    if (!event.code || event.repeat) return;
-    if (event.code === "Space" || event.code === "Enter") event.preventDefault();
-    press(event.code);
-  });
-})();
-</script>
-<script>
-// Site-styled menu for the sound pack choice. The hidden <select> still holds the value.
-(function () {
-  var select = document.getElementById("board-pack"), label = select.closest("label");
-  var wrap = document.createElement("div");
-  wrap.className = label.className;
-  while (label.firstChild) wrap.appendChild(label.firstChild);
-  label.replaceWith(wrap);
-  select.hidden = true;
-
-  var trigger = document.createElement("button");
-  trigger.type = "button"; trigger.className = "pack-trigger";
-  trigger.setAttribute("aria-haspopup", "listbox");
-  trigger.setAttribute("aria-expanded", "false");
-  trigger.innerHTML = '<span></span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg>';
-  var menu = document.createElement("ul");
-  menu.className = "pack-menu"; menu.hidden = true;
-  menu.setAttribute("role", "listbox");
-  menu.setAttribute("aria-label", "Sound packs");
-  var items = Array.prototype.map.call(select.options, function (option, i) {
-    var li = document.createElement("li");
-    li.setAttribute("role", "option");
-    li.tabIndex = -1;
-    li.textContent = option.text;
-    li.addEventListener("click", function () { choose(i); });
-    menu.appendChild(li);
-    return li;
-  });
-  wrap.append(trigger, menu);
-
-  function sync() {
-    var name = select.options[select.selectedIndex].text;
-    trigger.firstChild.textContent = name;
-    trigger.setAttribute("aria-label", "Sound pack: " + name);
-    items.forEach(function (li, i) { li.setAttribute("aria-selected", i === select.selectedIndex); });
-  }
-  function open() {
-    menu.hidden = false;
-    trigger.setAttribute("aria-expanded", "true");
-    items[select.selectedIndex].focus();
-  }
-  function close(refocus) {
-    menu.hidden = true;
-    trigger.setAttribute("aria-expanded", "false");
-    if (refocus) trigger.focus();
-  }
-  function choose(i) {
-    var changed = i !== select.selectedIndex;
-    select.selectedIndex = i;
-    sync();
-    close(true);
-    if (changed) select.dispatchEvent(new Event("change"));
-  }
-
-  trigger.addEventListener("click", function () { if (menu.hidden) open(); else close(); });
-  wrap.addEventListener("keydown", function (e) {
-    var at = items.indexOf(e.target), key = e.key;
-    if (key === "Escape" && !menu.hidden) close(true);
-    else if (at < 0 && (key === "ArrowDown" || key === "ArrowUp")) open();
-    else if (at >= 0 && (key === "Enter" || key === " ")) choose(at);
-    else if (at >= 0 && key === "ArrowDown") items[Math.min(at + 1, items.length - 1)].focus();
-    else if (at >= 0 && key === "ArrowUp") items[Math.max(at - 1, 0)].focus();
-    else if (at >= 0 && key === "Home") items[0].focus();
-    else if (at >= 0 && key === "End") items[items.length - 1].focus();
-    else return;
-    e.preventDefault();
-    e.stopPropagation(); // menu navigation should not type on the demo keyboard
-  });
-  wrap.addEventListener("focusout", function (e) { if (!wrap.contains(e.relatedTarget)) close(); });
-  document.addEventListener("pointerdown", function (e) { if (!wrap.contains(e.target)) close(); });
-  sync();
+  window.addEventListener("hashchange", route);
+  select(0);
+  route();
 })();
 </script>
 <script>
@@ -1007,8 +1060,8 @@ document.querySelector("#star-toast button").addEventListener("click", function 
 </script>
 <script>
 // Hero keyboard: solid keycaps in one orthographic camera, painted back to front.
-(function () {
-  var svg = document.getElementById("hero-kb"), hero = document.querySelector(".hero");
+function clickityBoard(svg, isHero) {
+  var hero = document.querySelector(".hero");
   var NS = "http://www.w3.org/2000/svg", U = 60;
   var YAW = -9 * Math.PI / 180, EL = 52 * Math.PI / 180;
   var cy = Math.cos(YAW), sy = Math.sin(YAW), se = Math.sin(EL), ce = Math.cos(EL);
@@ -1101,15 +1154,15 @@ document.querySelector("#star-toast button").addEventListener("click", function 
 
   // Soft halo, then the cable and plug behind the case.
   var defs = el("defs", {}, svg);
-  var blur = el("filter", { id: "kb-blur", x: "-20%", y: "-40%", width: "140%", height: "180%" }, defs);
+  var blur = el("filter", { id: svg.id + "-blur", x: "-20%", y: "-40%", width: "140%", height: "180%" }, defs);
   el("feGaussianBlur", { stdDeviation: 18 }, blur);
-  el("path", { d: d(outer.map(function (p) { return P(p[0] + 10, p[1] + 16, -DEEP - 6); })), fill: "rgba(40,32,24,.32)", filter: "url(#kb-blur)" }, svg);
+  el("path", { d: d(outer.map(function (p) { return P(p[0] + 10, p[1] + 16, -DEEP - 6); })), fill: "rgba(40,32,24,.32)", filter: "url(#" + svg.id + "-blur)" }, svg);
   var usbX = 3.2 * U, c = [P(usbX, -M - 30, -18), P(usbX, -M - 190, -18), P(usbX + 420, -M - 40, -DEEP), P(usbX + 520, -M - 330, -DEEP)];
   var route = "M" + c[0].join(" ") + "C" + c[1].join(" ") + " " + c[2].join(" ") + " " + c[3].join(" ");
-  el("path", { d: route, fill: "none", stroke: "#1b1b1f", "stroke-width": 13, "stroke-linecap": "round" }, svg);
-  el("path", { d: route, fill: "none", stroke: "#57575f", "stroke-width": 4, "stroke-dasharray": "2 5" }, svg);
-  var plug = plan(usbX - 17, -M - 34, 34, 34, 6);
-  solid(svg, plug, -28, plug, -8, CASE);
+  if (isHero) el("path", { d: route, fill: "none", stroke: "#1b1b1f", "stroke-width": 13, "stroke-linecap": "round" }, svg);
+  if (isHero) el("path", { d: route, fill: "none", stroke: "#57575f", "stroke-width": 4, "stroke-dasharray": "2 5" }, svg);
+  if (isHero) { var plug = plan(usbX - 17, -M - 34, 34, 34, 6);
+  solid(svg, plug, -28, plug, -8, CASE); }
 
   // Case, inner plate, screws and indicator lamps.
   solid(svg, outer, -DEEP, outer, -6, CASE);
@@ -1151,6 +1204,7 @@ document.querySelector("#star-toast button").addEventListener("click", function 
 
   // Fit the keyboard into the free space: above the headline, beside the release card.
   function layout() {
+    if (!hero.offsetWidth) return;
     var h = hero.getBoundingClientRect(), slot = hero.querySelector(".kb-slot");
     var left, top, width, height;
     if (window.innerWidth <= 1100) {
@@ -1164,11 +1218,13 @@ document.querySelector("#star-toast button").addEventListener("click", function 
     svg.style.left = left + "px"; svg.style.top = top + "px";
     svg.style.width = width + "px"; svg.style.height = height + "px";
   }
+  if (isHero) {
   layout();
   window.addEventListener("resize", layout);
   window.addEventListener("load", layout);
   if (document.fonts) document.fonts.ready.then(layout);
   if (window.ResizeObserver) new ResizeObserver(layout).observe(hero);
+  }
 
   function show(code, down) { if (byCode[code]) byCode[code].classList.toggle("down", down); }
 
@@ -1192,11 +1248,11 @@ document.querySelector("#star-toast button").addEventListener("click", function 
     step = 0;
     timer = setTimeout(tour, ms);
   }
-  rest(1400);
+  if (isHero) rest(1400);
   if (window.IntersectionObserver) new IntersectionObserver(function (e) { onScreen = e[0].isIntersecting; }).observe(svg);
 
   document.addEventListener("clickity:key", function (e) {
-    if (e.detail.down) rest(8000);
+    if (e.detail.down && isHero) rest(8000);
     show(e.detail.code, e.detail.down);
   });
 
@@ -1224,6 +1280,189 @@ document.querySelector("#star-toast button").addEventListener("click", function 
     window.addEventListener("pointermove", drag);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
+  });
+}
+clickityBoard(document.getElementById("hero-kb"), true);
+clickityBoard(document.getElementById("type-kb"), false);
+</script>
+<script>
+// On-screen mouse: a curved shell built from small shaded facets, painted back to front.
+(function () {
+  var svg = document.getElementById("type-mouse"), NS = "http://www.w3.org/2000/svg";
+  var YAW = -30 * Math.PI / 180, EL = 48 * Math.PI / 180;
+  var cy = Math.cos(YAW), sy = Math.sin(YAW), se = Math.sin(EL), ce = Math.cos(EL);
+  var LEN = 170, SEAM = 20, SPLIT = -2, GAP = 15;
+
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function P(p) { return [p[0] * cy - p[1] * sy, (p[0] * sy + p[1] * cy) * se - p[2] * ce]; }
+  function depth(p) { return (p[0] * sy + p[1] * cy) * ce + p[2] * se; }
+  function d(pts, open) {
+    return "M" + pts.map(function (p) { var q = P(p); return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L") + (open ? "" : "Z");
+  }
+
+  // Shape: half width, spine height, and the cross-section between them.
+  function width(y) {
+    var t = y / LEN;
+    return 104 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), 2.5)), 1 / 2.4) * (1 + .09 * t - .09 * Math.exp(-Math.pow((t - .02) / .3, 2)));
+  }
+  function spine(y) {
+    var t = y / LEN;
+    return SEAM + 74 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs((t - .18) / (t < .18 ? 1.3 : .83)), 2.3)), .7);
+  }
+  // a runs from -PI/2 (left edge) to PI/2 (right edge).
+  function surf(y, a, lift) {
+    return [width(y) * Math.sin(a), y, SEAM + (spine(y) - SEAM) * Math.pow(Math.max(0, Math.cos(a)), .72) + (lift || 0)];
+  }
+  function top(x, y, lift) { return surf(y, Math.asin(Math.max(-1, Math.min(1, x / (width(y) || 1)))), lift); }
+
+  // One quad: cull it if it faces away, otherwise shade it from its normal.
+  var LIGHT = [-.45, .25, .86];
+  function quad(list, a, b, c, e, rgb) {
+    var u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [e[0] - b[0], e[1] - b[1], e[2] - b[2]];
+    var n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    var m = Math.hypot(n[0], n[1], n[2]);
+    if (m < 1e-6) return;
+    var x = (n[0] * cy - n[1] * sy) / m, y = (n[0] * sy + n[1] * cy) / m, z = n[2] / m;
+    if (y * ce + z * se < -.04) return;
+    var lit = Math.max(0, x * LIGHT[0] + y * LIGHT[1] + z * LIGHT[2]);
+    var k = .58 + .44 * lit, shine = Math.pow(lit, 18) * 22;
+    var fill = "rgb(" + rgb.map(function (ch) { return Math.min(255, Math.round(ch * k + shine)); }).join(",") + ")";
+    list.push({ z: (depth(a) + depth(b) + depth(c) + depth(e)) / 4, d: d([a, b, c, e]), fill: fill });
+  }
+  function paint(list, parent) {
+    list.sort(function (a, b) { return a.z - b.z; }).forEach(function (f) {
+      el("path", { d: f.d, fill: f.fill, stroke: f.fill, "stroke-width": .9, "stroke-linejoin": "round" }, parent);
+    });
+  }
+  // A patch of the shell between two y values and two edge functions.
+  function patch(parent, y0, y1, from, to, rgb, rows, cols, lift) {
+    var list = [];
+    function at(i, j) {
+      var y = y0 + (y1 - y0) * (1 - Math.cos(Math.PI * i / rows)) / 2;
+      var a = from(y), b = to(y);
+      return surf(y, a + (b - a) * j / cols, lift);
+    }
+    for (var i = 0; i < rows; i++) for (var j = 0; j < cols; j++) quad(list, at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), rgb);
+    paint(list, parent);
+  }
+  function line(parent, pts, colour, w) {
+    el("path", { d: d(pts, true), fill: "none", stroke: colour, "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round" }, parent);
+  }
+  function run(from, to, n, fn) { var out = []; for (var i = 0; i <= n; i++) out.push(fn(from + (to - from) * i / n)); return out; }
+  function edge(s) { return function () { return s * Math.PI / 2; }; }
+  function gap(s) { return function (y) { return s * Math.asin(Math.min(1, GAP / (width(y) || 1))); }; }
+
+  var CREAM = [242, 238, 229], DARK = [54, 54, 62], BLACK = [30, 30, 35], ORANGE = [255, 100, 36];
+
+  el("style", {}, svg).textContent = "#type-mouse .glow{opacity:0;transition:opacity .18s}#type-mouse .down .glow{opacity:1;transition-duration:0s}";
+  var defs = el("defs", {}, svg);
+  var blur = el("filter", { id: "mouse-blur", x: "-40%", y: "-40%", width: "180%", height: "180%" }, defs);
+  el("feGaussianBlur", { stdDeviation: 15 }, blur);
+
+  function outline(scale, z) {
+    return run(-Math.PI, Math.PI, 96, function (a) {
+      var y = LEN * Math.cos(a);
+      return [(a < 0 ? -1 : 1) * width(y) * scale, y * scale, z];
+    });
+  }
+  el("path", { d: d(outline(1.07, -10).map(function (p) { return [p[0] + 14, p[1] + 12, p[2]]; })), fill: "rgba(40,32,24,.34)", filter: "url(#mouse-blur)" }, svg);
+
+  // Braided cable and its strain relief.
+  var c = [[0, -LEN + 4, 18], [0, -255, 0], [120, -215, -6], [110, -305, -6]].map(P);
+  var route = "M" + c[0] + "C" + c[1] + " " + c[2] + " " + c[3];
+  el("path", { d: route, fill: "none", stroke: "#1b1b1f", "stroke-width": 9, "stroke-linecap": "round" }, svg);
+  el("path", { d: route, fill: "none", stroke: "#6b6b74", "stroke-width": 3, "stroke-dasharray": "2 5" }, svg);
+  [0, 1, 2, 3].forEach(function (i) { line(svg, [[0, -LEN - 4 - i * 7, 16 - i], [0, -LEN - 8 - i * 7, 15 - i]], i % 2 ? "#3a3a42" : "#26262c", 17 - i * 2); });
+
+  // Base: dark skirt with a chamfer and an orange accent line.
+  function wall(s0, z0, s1, z1, rgb) {
+    var list = [], a = outline(s0, z0), b = outline(s1, z1);
+    for (var i = 0; i < a.length - 1; i++) quad(list, a[i], b[i], b[i + 1], a[i + 1], rgb);
+    // the outline runs either way round, so add the reverse winding too
+    for (i = 0; i < a.length - 1; i++) quad(list, a[i], a[i + 1], b[i + 1], b[i], rgb);
+    paint(list.filter(function (f) { return f.z > -20; }), svg);
+  }
+  el("path", { d: d(outline(.95, 0)), fill: "#141418" }, svg);
+  wall(.95, 0, 1, 6, BLACK);
+  wall(1, 6, 1, SEAM - 3, DARK);
+  wall(1, SEAM - 3, 1, SEAM, ORANGE);
+  el("path", { d: d(outline(1, SEAM)), fill: "#17171b" }, svg);
+
+  // Two buttons, each a group that sinks when pressed.
+  var parts = {};
+  function button(code, s) {
+    var g = el("g", { "class": "mk", "data-code": code }, svg), cap = el("g", { "class": "cap" }, g);
+    var from = s < 0 ? edge(-1) : gap(1), to = s < 0 ? gap(-1) : edge(1);
+    patch(cap, -LEN, SPLIT - 3, from, to, CREAM, 30, 16);
+    var glow = el("g", { "class": "glow" }, cap);
+    patch(glow, -LEN, SPLIT - 3, from, to, ORANGE, 30, 16);
+    // finger dish: two faint contour lines
+    [-92, -80].forEach(function (y) { line(cap, run(30, 62, 10, function (x) { return top(s * x, y + (x - 46) * (x - 46) / 60, .8); }), "rgba(13,13,15,.16)", 1.4); });
+    parts[code] = g;
+  }
+  button("MouseRight", 1);
+  // Centre channel around the wheel.
+  patch(svg, -LEN, SPLIT - 3, gap(-1), gap(1), DARK, 30, 6, -3);
+  button("MouseLeft", -1);
+  // Palm rest.
+  patch(svg, SPLIT, LEN, edge(-1), edge(1), CREAM, 34, 36);
+  line(svg, run(-.99, .99, 40, function (u) { return top(u * width(SPLIT), SPLIT, .6); }), "#2a2a30", 1.6);
+  [-1, 1].forEach(function (s) { line(svg, run(-LEN + 8, SPLIT - 3, 30, function (y) { return top(s * GAP, y, .6); }), "#2a2a30", 1.6); });
+  line(svg, run(6, LEN - 14, 36, function (y) { return surf(y, 1.12, .6); }), "rgba(13,13,15,.25)", 1.2);
+  line(svg, run(6, LEN - 14, 36, function (y) { return surf(y, -1.12, .6); }), "rgba(13,13,15,.25)", 1.2);
+
+  // Wheel well, then a knurled wheel standing in it.
+  var WY = -72, R = 25, HUB = spine(WY) - 14;
+  el("path", { d: d([[-12, WY - 33], [12, WY - 33], [12, WY + 33], [-12, WY + 33]].map(function (p) { return top(p[0], p[1], -2); })), fill: "#0e0e11" }, svg);
+  var wheel = parts.MouseMiddle = el("g", { "class": "mk", "data-code": "MouseMiddle" }, svg), roll = el("g", { "class": "cap" }, wheel);
+  function rim(x, t, r) { return [x, WY + r * Math.cos(t), HUB + r * Math.sin(t)]; }
+  function tyre(parent, rgb) {
+    var list = [], N = 30, x = [-9, -6, 6, 9], r = [R - 3, R, R, R - 3];
+    for (var i = 0; i < N; i++) {
+      var a = .12 + (Math.PI - .24) * i / N, b = .12 + (Math.PI - .24) * (i + 1) / N;
+      for (var j = 0; j < 3; j++) quad(list, rim(x[j], a, r[j]), rim(x[j], b, r[j]), rim(x[j + 1], b, r[j + 1]), rim(x[j + 1], a, r[j + 1]), i % 3 ? rgb : BLACK);
+      quad(list, [-9, WY, HUB], rim(-9, b, R - 3), rim(-9, a, R - 3), [-9, WY, HUB], BLACK);
+    }
+    paint(list, parent);
+  }
+  tyre(roll, ORANGE);
+  tyre(el("g", { "class": "glow" }, roll), [255, 196, 71]);
+
+  // Thumb buttons on the left flank.
+  [[-6, 36], [42, 82]].forEach(function (s) {
+    var f = function () { return -1.34; }, t = function () { return -1.02; };
+    patch(svg, s[0], s[1], f, t, BLACK, 8, 4, 2);
+    patch(svg, s[0] + 3, s[1] - 3, function () { return -1.3; }, function () { return -1.07; }, DARK, 8, 4, 4);
+  });
+  // Grip dots under the thumb.
+  for (var row = 0; row < 3; row++) for (var i = 0; i < 9 - row; i++) {
+    var q = P(surf(8 + i * 11 + row * 6, -1.42 + row * .045 - .0, .8));
+    el("circle", { cx: q[0], cy: q[1], r: 1.6, fill: "rgba(13,13,15,.35)" }, svg);
+  }
+  // DPI switch and its three level lamps.
+  patch(svg, 10, 34, function (y) { return -Math.asin(9 / width(y)); }, function (y) { return Math.asin(9 / width(y)); }, DARK, 6, 4, 3);
+  [44, 53, 62].forEach(function (y, i) {
+    var q = P(top(0, y, 1));
+    el("circle", { cx: q[0], cy: q[1], r: 2.4, fill: i ? "#b9b5ab" : "#ff5a1f" }, svg);
+  });
+  // Name, laid along the slope of the palm.
+  var o = P(top(0, 108, 1)), px = P(top(10, 108, 1)), py = P(top(0, 118, 1));
+  var m = [(px[0] - o[0]) / 10, (px[1] - o[1]) / 10, (py[0] - o[0]) / 10, (py[1] - o[1]) / 10, o[0], o[1]];
+  el("text", { transform: "matrix(" + m.join(" ") + ")", "text-anchor": "middle", "font-family": "var(--mono)", "font-size": 13, "font-weight": 600, "letter-spacing": 3, fill: "#77736a" }, svg).textContent = "CLICKITY";
+
+  var all = outline(1.08, 0).concat(outline(1, 100)).map(P).concat(c);
+  var xs = all.map(function (p) { return p[0]; }), ys = all.map(function (p) { return p[1]; });
+  var x0 = Math.min.apply(null, xs) - 20, y0 = Math.min.apply(null, ys) - 10;
+  svg.setAttribute("viewBox", [x0, y0, Math.max.apply(null, xs) - x0 + 30, Math.max.apply(null, ys) - y0 + 30].join(" "));
+
+  document.addEventListener("clickity:key", function (e) {
+    var part = parts[e.detail.code];
+    if (part) part.classList.toggle("down", e.detail.down);
   });
 })();
 </script>

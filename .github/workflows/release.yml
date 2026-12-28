@@ -1,3 +1,4 @@
+
 name: Release
 
 # Push a tag like v1.2.0 to build every installer and publish them on the Releases page.
@@ -165,3 +166,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes
+      # Generated notes never carry the cover image (the repo Settings
+      # social-preview image is not inserted into release bodies), so pin
+      # it at the top of every release the same way, permanently.
+      - name: Pin cover image at the top of the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json body --jq .body > /tmp/notes.md
+          { echo '![Clickity](https://github.com/user-attachments/assets/3d0df0de-2a2a-48e1-ae04-f8fa9e8eeda7)'; echo; cat /tmp/notes.md; } > /tmp/notes-with-image.md
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file /tmp/notes-with-image.md
